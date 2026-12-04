@@ -34,10 +34,8 @@ All variables are validated at startup by `src/lib/secrets.ts`. The app refuses 
 | `SUPABASE_SECRET_KEY` | Supabase project, Settings, API keys. Server only, never in the browser |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
-| `NEXT_PUBLIC_API_URL` | Optional. API base URL |
-| `NEXT_PUBLIC_LEMONSQUEEZY_CHECKOUT_URL` | Optional. Lemon Squeezy checkout link |
 
-`NEXT_PUBLIC_*` values are baked into the JS bundle at build time. Never commit a real `.env*` file.
+`NEXT_PUBLIC_*` values are exposed to the browser and baked in at build time. Never commit a real `.env*` file.
 
 ### 4. Supabase
 
@@ -54,20 +52,21 @@ Use a local stack or a separate dev project for development. Run migrations agai
 | Command | Does |
 | --- | --- |
 | `pnpm dev` / `build` / `start` | Run, build (runs `prisma generate` first), serve |
-| `pnpm check` | lint, typecheck and build in one go. Run before every push |
+| `pnpm test` / `test:watch` | Vitest, tests live in `tests/` |
+| `pnpm check` | lint, typecheck, tests and build in one go |
 | `pnpm lint` | oxlint |
 | `pnpm typecheck` | `tsc --noEmit` (run `pnpm db:generate` first on a fresh checkout) |
 | `pnpm db:migrate` | `prisma migrate dev` |
 | `pnpm db:generate` | `prisma generate` |
 
-Before opening a PR: `pnpm lint`, `pnpm typecheck`, `pnpm build`.
+A Husky pre-commit hook runs lint, typecheck and tests on every commit. There is no CI, so the hook is the only gate.
 
 ## What is already set up
 
 - **UI:** shadcn/ui components in `src/components/ui/` (button, card, input, dialog, sheet, table, tabs, select, toast and more), dark mode, Lucide icons. Add more with `pnpm dlx shadcn@latest add <name>`.
 - **Auth:** none yet. Supabase Auth (`@supabase/server` + `@supabase/ssr`) is the quickest option if you need it.
 - **Data:** Prisma 7 on Supabase Postgres. Edit `prisma/schema.prisma`, run `pnpm db:migrate`.
-- **Env:** `src/lib/secrets.ts` validates everything. `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_LEMONSQUEEZY_CHECKOUT_URL` are optional.
+- **Env:** `src/lib/secrets.ts` validates everything, and the app refuses to start if a value is missing.
 
 ## Notes for agents
 
@@ -82,5 +81,5 @@ This applies to every AI coding agent working in this repo (Claude Code, Codex, 
 - **Database:** use the Prisma client from `src/lib/prisma.ts`, scope every query by the caller's id, and ship a migration with every schema change. Develop against a local or dev Supabase, never production.
 - **Supabase:** `SUPABASE_SECRET_KEY` is server-only. Use `@supabase/server` with `@supabase/ssr` for cookie-based sessions in Next.js.
 - **Check tools** with `command -v <tool>` before relying on them, and install a missing one rather than working around it.
-- **Done means run.** Run `pnpm lint`, `pnpm typecheck` and `pnpm build`, and say "unverified" for anything you did not run.
+- **Done means run.** Run `pnpm check` (the commit hook also runs lint, typecheck and tests, never skip it with `--no-verify`), and say "unverified" for anything you did not run.
 - **Git:** Conventional Commits (`type(scope): summary`, 72 characters max), no em or en dashes in comments, docs or commit messages. Commit and push only when asked. Never force push.

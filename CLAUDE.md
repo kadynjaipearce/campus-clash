@@ -30,12 +30,13 @@ Campus Clash. Stack: Next.js 16, React 19, Tailwind 4, Supabase (Postgres, `@sup
 
 ## Testing
 
-- Tests live in `tests/<area>/`, not in `src/`. They assert exact behaviour, a bug fix starts with a failing test, and tests are never deleted or weakened to pass.
+- Vitest runs tests with `pnpm test` (`pnpm test:watch` while developing). Tests live in `tests/<area>/`, not in `src/`. They assert exact behaviour, a bug fix starts with a failing test, and tests are never deleted or weakened to pass.
 - Database tests use a real Postgres, not mocked Prisma.
-- Every server action and route gets tests for the happy path, signed out, missing permission, another user's id and invalid input.
+- Every server action and route gets tests for the happy path and invalid input (plus signed out, missing permission and another user's id once auth exists).
 
 ## Git
 
+- A Husky pre-commit hook runs `pnpm lint`, `pnpm typecheck` and `pnpm test` on every commit. There is no CI, so this hook is the gate. Never bypass it with `--no-verify`, fix the failure instead.
 - Conventional Commits, `type(scope): summary`, 72 characters max.
 - Commit and push only when asked. Never force push. Never commit `.env*` or secrets.
 - No em or en dashes in comments, docs or commit messages.
