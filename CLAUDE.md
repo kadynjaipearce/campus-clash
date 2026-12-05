@@ -43,11 +43,18 @@ Campus Clash. Stack: Next.js 16, React 19, Tailwind 4, Supabase (Postgres, `@sup
 - Keep a ledger in `docs/test-data.md`. For each batch record: date, what was added (tables, row count, how to spot it), and whether it is still there or was removed (and how). Update the entry when you remove data.
 - Remove test data when its test or check is finished, unless it is needed for later runs. Anything left in place must be listed in the ledger as present.
 
+## Design
+
+- Follow the Campus Clash participant pack style. Use orange (`#E87304`) for brand areas, cream (`#FAF0DE`) and charcoal (`#2B2928`) for panels, and ink (`#1D1A17`) for outlines. Keep colors in CSS variables in `src/app/globals.css` and use the existing `.dark` theme.
+- Use IBM Plex Mono for outlined display titles and Tomorrow for short uppercase labels. Keep body text sentence case. Use 2px ink borders and hard offset shadows for featured panels.
+- Keep small text on contrasting panels rather than cream on orange. Check reflow at 320px, keep keyboard focus visible, and honor reduced motion.
+
 ## Git
 
-- A Husky pre-commit hook runs `pnpm lint`, `pnpm typecheck` and `pnpm test` on every commit. There is no CI, so this hook is the gate. Never bypass it with `--no-verify`, fix the failure instead.
-- Conventional Commits, `type(scope): summary`, 72 characters max.
-- Commit and push only when asked. Never force push. Never commit `.env*` or secrets.
+- This is the team's shared repo. Check the working tree and run `git pull --ff-only origin main` on `main` before each work session. Preserve teammates' changes and stop if the pull cannot fast-forward.
+- Keep feature commits small. Once the feature checks and Husky pre-commit hook pass, push the finished feature to `main`. If the remote has moved, sync and rerun checks before pushing. Never force-push.
+- Husky runs `pnpm lint`, `pnpm typecheck`, and `pnpm test` on every commit. There is no CI. Fix failures instead of bypassing the hook with `--no-verify`.
+- Conventional Commits, `type(scope): summary`, 72 characters max. Never commit `.env*` or secrets.
 - No em or en dashes in comments, docs or commit messages.
 
 ## Skills

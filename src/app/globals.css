@@ -128,3 +128,45 @@
     @apply font-sans;
   }
 }
+
+@layer components {
+  .campus-home {
+    --campus-orange: #e87304;
+    --campus-cream: #faf0de;
+    --campus-ink: #1d1a17;
+    --campus-panel: var(--campus-cream);
+    --campus-panel-text: var(--campus-ink);
+    background: var(--campus-orange);
+  }
+
+  .dark .campus-home {
+    --campus-panel: #2b2928;
+    --campus-panel-text: var(--campus-cream);
+  }
+
+  .campus-title {
+    color: var(--campus-cream);
+    font-family: var(--font-campus-display), monospace;
+    font-size: clamp(2.5rem, 1.5rem + 5vw, 6rem);
+    font-weight: 700;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+    text-transform: uppercase;
+    text-wrap: balance;
+    -webkit-text-stroke: 0.09em var(--campus-ink);
+    paint-order: stroke fill;
+  }
+
+  .campus-tagline {
+    border: 2px solid var(--campus-ink);
+    background: var(--campus-panel);
+    box-shadow: 4px 4px 0 var(--campus-ink);
+    color: var(--campus-panel-text);
+    font-family: var(--font-campus-label), sans-serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    padding: 0.75rem 1rem;
+    text-transform: uppercase;
+  }
+}
