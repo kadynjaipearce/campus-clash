@@ -10,6 +10,8 @@ import { patientFor } from "./patient-fixtures";
 import { PdfPages, decisionMarks, markStates, tint, type Mark, type MarkState } from "./pdf-pages";
 import { reports, type Report } from "./report-fixtures";
 import { setReview, useReview, type Decided, type Decision } from "./review-store";
+
+const { acknowledged: MarkAck, "follow-up": MarkFollow, corrected: MarkFix } = decisionMarks;
 import { byPriority, itemsOf, key, openItems } from "./triage";
 
 const btn = "h-auto min-h-11 whitespace-normal transition-none";
@@ -55,6 +57,8 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
   const needsNote = needsReasoning(active) && !draft.trim();
   const canSign = !isSigned && todo.length === 0;
   const decided = Object.fromEntries(items.flatMap((f) => { const d = decisions[key(report.id, f.id)]; return d ? [[f.id, d.choice]] : []; }));
+  // Notes on the document: saved reasoning, and the live draft for the item being reviewed.
+  const notes = Object.fromEntries(items.flatMap((f) => { const text = f.id === active.id && !isSigned ? draft : decisions[key(report.id, f.id)]?.note; return text?.trim() ? [[f.id, text]] : []; }));
   // The first sentence of a result's reason says how it was matched, the rest says what matters.
   const [matchedBy, ...why] = active.reason.split(/(?<=\.) /);
   const noteSentences = (clinicalNotes[report.id] ?? "").split(/(?<=\.) /);
@@ -177,9 +181,9 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
             <p className={`${label} pb-2`}>Highlight colours</p>
             <ul className="grid gap-1.5">
               {Object.values(markStates).map((m) => <li key={m.label} className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: m.color }} />{m.label}</li>)}
-              <li className="flex items-center gap-2"><span className="w-3 text-center">{decisionMarks.acknowledged}</span>Acknowledged</li>
-              <li className="flex items-center gap-2"><span className="w-3 text-center">{decisionMarks["follow-up"]}</span>Follow up</li>
-              <li className="flex items-center gap-2"><span className="w-3 text-center">{decisionMarks.corrected}</span>Note corrected</li>
+              <li className="flex items-center gap-2"><MarkAck aria-hidden className="size-3.5" strokeWidth={3} />Acknowledged</li>
+              <li className="flex items-center gap-2"><MarkFollow aria-hidden className="size-3.5" strokeWidth={3} />Follow up</li>
+              <li className="flex items-center gap-2"><MarkFix aria-hidden className="size-3.5" strokeWidth={3} />Note corrected</li>
             </ul>
           </div>
           <Button type="button" variant="ghost" size="icon" className="size-11 transition-none" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}><Minus /></Button>
@@ -188,7 +192,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
           <Button type="button" variant="ghost" size="icon" className="size-11 transition-none" aria-label={full ? "Exit full screen" : "Full screen"} onClick={toggleFull}>{full ? <Minimize /> : <Maximize />}</Button>
         </div>
         <div className="min-h-0 flex-1">
-          <PdfPages key={report.file} file={report.file} zoom={zoom} marks={marksByReport.get(report.id) ?? []} activeId={activeId} decided={decided} focusTick={focusTick} onSelect={select} onPage={onPage} />
+          <PdfPages key={report.file} file={report.file} zoom={zoom} marks={marksByReport.get(report.id) ?? []} activeId={activeId} decided={decided} notes={notes} focusTick={focusTick} onSelect={select} onPage={onPage} />
         </div>
       </div>
 
