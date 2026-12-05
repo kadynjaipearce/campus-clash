@@ -81,12 +81,12 @@ test("a decision can be changed until sign-off, then the report is read only", a
   const results = page.getByRole("list", { name: "Results" });
   await results.getByRole("button", { name: /^Result 1: Diagnosis/ }).click();
   await expect(group.getByRole("button", { name: "Acknowledge" })).toHaveAttribute("aria-pressed", "true");
-  await group.getByRole("button", { name: "Follow up" }).click();
+  await group.getByRole("button", { name: "Note as Incorrectly Flagged" }).click();
   await results.getByRole("button", { name: /^Result 1: Diagnosis/ }).click();
-  await expect(group.getByRole("button", { name: "Follow up" })).toHaveAttribute("aria-pressed", "true");
+  await expect(group.getByRole("button", { name: "Note as Incorrectly Flagged" })).toHaveAttribute("aria-pressed", "true");
   await expect(group.getByRole("button", { name: "Acknowledge" })).toHaveAttribute("aria-pressed", "false");
   // The filled primary colour follows the choice, not the default action.
-  await expect(group.getByRole("button", { name: "Follow up" })).toHaveCSS("background-color", "rgb(185, 80, 4)");
+  await expect(group.getByRole("button", { name: "Note as Incorrectly Flagged" })).toHaveCSS("background-color", "rgb(185, 80, 4)");
   await expect(group.getByRole("button", { name: "Acknowledge" })).not.toHaveCSS("background-color", "rgb(185, 80, 4)");
 
   await results.getByRole("button", { name: /^Note check 2/ }).click();
