@@ -45,9 +45,10 @@ Campus Clash. Stack: Next.js 16, React 19, Tailwind 4, Supabase (Postgres, `@sup
 
 ## Design
 
-- Follow the Campus Clash participant pack style. Use orange (`#E87304`) for brand areas, cream (`#FAF0DE`) and charcoal (`#2B2928`) for panels, and ink (`#1D1A17`) for outlines. Keep colors in CSS variables in `src/app/globals.css` and use the existing `.dark` theme.
-- Use IBM Plex Mono for outlined display titles and Tomorrow for short uppercase labels. Keep body text sentence case. Use 2px ink borders and hard offset shadows for featured panels.
-- Keep small text on contrasting panels rather than cream on orange. Check reflow at 320px, keep keyboard focus visible, and honor reduced motion.
+- Base is white. Use orange (`#E87304`) as the brand and primary color and ink (`#1D1A17`) for text on orange and outlines. Keep colors in CSS variables in `src/app/globals.css` and use the existing `.dark` theme.
+- Keep the participant pack fonts: IBM Plex Mono for outlined display titles and Tomorrow for short uppercase labels. Keep body text sentence case.
+- Do not copy the pack's button, panel or hard-shadow styling (`docs/participant-pack.css` is reference only). Use the shadcn/ui components as they are, themed by the tokens.
+- Keep small text on contrasting backgrounds, never white on orange. Check reflow at 320px, keep keyboard focus visible, and honor reduced motion.
 
 ## Git
 
