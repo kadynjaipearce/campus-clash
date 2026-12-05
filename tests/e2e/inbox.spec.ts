@@ -1,5 +1,34 @@
 import { expect, test } from "@playwright/test";
 
+test("the inbox sorts by patient, urgency, collected and status in both directions", async ({ page }) => {
+  await page.goto("/");
+  const table = page.getByRole("table", { name: "Incoming reports" });
+  const reportNames = () => table.getByRole("row").locator("td:nth-child(2)").allTextContents();
+
+  await expect(table.getByRole("columnheader", { name: /Patient/ })).toHaveAttribute("aria-sort", "none");
+
+  await table.getByRole("button", { name: /^Patient/ }).click();
+  await expect(table.getByRole("columnheader", { name: /Patient/ })).toHaveAttribute("aria-sort", "ascending");
+  await expect.poll(async () => (await reportNames())[0]).toBe("STI screen");
+  await table.getByRole("button", { name: /^Patient/ }).click();
+  await expect(table.getByRole("columnheader", { name: /Patient/ })).toHaveAttribute("aria-sort", "descending");
+  await expect.poll(async () => (await reportNames())[0]).toBe("Colon resection");
+
+  // Urgency starts descending: the most urgent report comes first.
+  await table.getByRole("button", { name: /^Urgency/ }).click();
+  await expect(table.getByRole("columnheader", { name: /Urgency/ })).toHaveAttribute("aria-sort", "descending");
+  await expect.poll(async () => (await reportNames())[0]).toBe("Colon resection");
+  await table.getByRole("button", { name: /^Urgency/ }).click();
+  await expect(table.getByRole("columnheader", { name: /Urgency/ })).toHaveAttribute("aria-sort", "ascending");
+
+  await table.getByRole("button", { name: /^Collected/ }).click();
+  await expect(table.getByRole("columnheader", { name: /Collected/ })).toHaveAttribute("aria-sort", "descending");
+
+  await table.getByRole("button", { name: /^Status/ }).click();
+  await expect(table.getByRole("columnheader", { name: /Status/ })).toHaveAttribute("aria-sort", "descending");
+  await expect(page.getByText(/sorted by status, descending/)).toBeVisible();
+});
+
 test("the inbox lists reports most urgent first and opens one in review", async ({ page }) => {
   await page.goto("/");
   const table = page.getByRole("table", { name: "Incoming reports" });
