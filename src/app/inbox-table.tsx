@@ -9,7 +9,7 @@ import { sortValue, type Direction, type SortKey } from "./inbox-sort";
 import { patientFor } from "./patient-fixtures";
 import { useReview } from "./review-store";
 import { byPriority, openItems } from "./triage";
-import { urgencyColor, urgencyLevels, urgencyOf, waitingLabel } from "./urgency";
+import { urgencyColor, urgencyOf, waitingLabel } from "./urgency";
 
 const sortable: readonly SortKey[] = ["Patient", "Urgency", "Collected", "Status"];
 
@@ -61,15 +61,6 @@ export function InboxTable() {
         </div>
         <Link href={next ? `/review?report=${next.id}` : "/review"} className={buttonVariants({ className: "h-11 px-4" })}>{next ? "Start review" : "Open review"}</Link>
       </div>
-
-      <ul aria-label="Urgency key" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        {urgencyLevels.map((level) => (
-          <li key={level} className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-full" title={level} style={{ background: urgencyColor[level] }} aria-hidden />
-            {level}
-          </li>
-        ))}
-      </ul>
 
       <Table aria-label="Incoming reports" className="mt-5">
         <TableHeader>

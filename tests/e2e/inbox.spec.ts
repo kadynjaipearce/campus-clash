@@ -29,18 +29,6 @@ test("the inbox sorts by patient, urgency, collected and status in both directio
   await expect(page.getByText(/sorted by status, descending/)).toBeVisible();
 });
 
-test("the inbox shows a colour key for the urgency levels", async ({ page }) => {
-  await page.goto("/");
-  const key = page.getByRole("list", { name: "Urgency key" });
-  await expect(key).toBeVisible();
-  await expect(key).toContainText("Critical");
-  await expect(key).toContainText("High");
-  await expect(key).toContainText("Medium");
-  await expect(key).toContainText("Low");
-  // The swatch carries the level as its title, so the colour is the accessible label.
-  await expect(key.getByTitle("Critical")).toBeVisible();
-});
-
 test("the inbox lists reports most urgent first and opens one in review", async ({ page }) => {
   await page.goto("/");
   const table = page.getByRole("table", { name: "Incoming reports" });
