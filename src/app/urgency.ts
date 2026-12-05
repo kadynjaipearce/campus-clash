@@ -11,7 +11,7 @@ export const waitingLabel = (days: number) => days === 0 ? "Today" : days === 1 
 // Replace with the practice's SLA rules and real received timestamps when ingest is built.
 export const urgencyColor: Record<Urgency, string> = {
   Critical: "var(--mark-flag)",
-  High: "var(--brand)",
+  High: "var(--primary)",
   Medium: "var(--foreground)",
   Low: "var(--muted-foreground)",
 };
