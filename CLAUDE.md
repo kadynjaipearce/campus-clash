@@ -4,6 +4,7 @@ Campus Clash. Stack: Next.js 16, React 19, Tailwind 4, Supabase (Postgres, `@sup
 
 ## Working rules
 
+- **Rule 1: this is a prototype.** Build only what is needed to make it work. No massive complexity, no scaling, caching or hardening work, no abstractions for later. If two designs work, pick the smaller one. Anything below that conflicts with this rule loses to this rule.
 - Think before coding. State assumptions, and if a request has several readings, say so instead of picking silently.
 - Simplest code that solves it. No unrequested features, no single-use abstractions, no handling of impossible cases.
 - Surgical changes. Touch only what the request needs, match existing style, remove only orphans you created.
@@ -33,6 +34,14 @@ Campus Clash. Stack: Next.js 16, React 19, Tailwind 4, Supabase (Postgres, `@sup
 - Vitest runs tests with `pnpm test` (`pnpm test:watch` while developing). Tests live in `tests/<area>/`, not in `src/`. They assert exact behaviour, a bug fix starts with a failing test, and tests are never deleted or weakened to pass.
 - Database tests use a real Postgres, not mocked Prisma.
 - Every server action and route gets tests for the happy path and invalid input (plus signed out, missing permission and another user's id once auth exists).
+- Playwright e2e tests are required and are how UI is validated. Every page and user flow gets a spec in `tests/e2e/` that drives the real app in a browser and checks it renders and works. A UI change is not done until its e2e spec passes. Run with `pnpm test:e2e`. Playwright is approved as a dependency for this purpose (add `@playwright/test`, the script, and `playwright.config.ts` if missing).
+
+### Test data in the database
+
+- You may write test data to the dev database (local Supabase stack or a dev project, never production) so e2e tests and manual checks have something to work with.
+- Prefix every test row so it is easy to find, for example names starting with `e2e-`.
+- Keep a ledger in `docs/test-data.md`. For each batch record: date, what was added (tables, row count, how to spot it), and whether it is still there or was removed (and how). Update the entry when you remove data.
+- Remove test data when its test or check is finished, unless it is needed for later runs. Anything left in place must be listed in the ledger as present.
 
 ## Git
 

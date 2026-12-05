@@ -15,3 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Project rules
+
+Read `CLAUDE.md` first. It is the source of truth. The rules that matter most:
+
+- **Rule 1: this is a prototype.** Build only what is needed to make it work. No massive complexity. This rule wins over any other that conflicts.
+- Tests are required. Playwright e2e specs in `tests/e2e/` validate every page and user flow (`pnpm test:e2e`). A UI change is not done until its spec passes.
+- You may add test data to the dev database (never production), prefixed `e2e-`. Record every batch in `docs/test-data.md`, and update the entry when you remove the data.
