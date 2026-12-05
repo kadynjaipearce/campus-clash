@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const links = [
-  { href: "/", label: "Reports" },
-  { href: "/inbox", label: "Inbox" },
+  { href: "/", label: "Inbox" },
+  { href: "/review", label: "Review" },
   { href: "/patients", label: "Patients" },
 ] as const;
 

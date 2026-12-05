@@ -1,11 +1,9 @@
-import { ReportReview } from "./report-review";
+import { InboxTable } from "./inbox-table";
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ report?: string | string[] }> }) {
-  const { report } = await searchParams;
+export default function Home() {
   return (
-    // The top bar is fixed at h-14 (3.5rem) on desktop.
-    <main id="main" className="flex flex-col lg:h-[calc(100dvh-3.5rem)]">
-      <ReportReview key={String(report)} initialReport={typeof report === "string" ? report : undefined} />
+    <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+      <InboxTable />
     </main>
   );
 }

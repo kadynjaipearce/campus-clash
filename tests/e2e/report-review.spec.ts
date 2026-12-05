@@ -15,7 +15,7 @@ async function decide(page: Page, n: number, name: string, choice: string, note?
 test("the real PDF opens at the flagged result and every result needs a decision before moving on", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await page.goto("/review?report=sti");
   const doc = page.getByRole("document", { name: "sti-screen.pdf document" });
   const reportsNav = page.getByRole("navigation", { name: "Reports" });
   const signOff = page.getByRole("button", { name: /^Sign off report/ });
@@ -29,7 +29,8 @@ test("the real PDF opens at the flagged result and every result needs a decision
 
   await expect(page.getByText("Result 1 of 6 · 6 left")).toBeVisible();
   await expect(signOff).toBeDisabled();
-  await expect(reportsNav.getByRole("button", { name: /Blood tests/ })).toBeDisabled();
+  await expect(reportsNav.getByRole("button").first()).toContainText("Wound culture");
+  await expect(reportsNav.getByRole("button", { name: /Blood tests/ })).toBeEnabled();
 
   await page.getByRole("list", { name: "Results" }).getByRole("button", { name: /^Result 5: Hepatitis B/ }).click();
   await expect.poll(() => seenIn(doc.getByRole("button", { name: /Highlight 5/ }), doc)).toBe(true);
@@ -66,15 +67,19 @@ test("the real PDF opens at the flagged result and every result needs a decision
   await expect(signOff).toBeEnabled();
 
   await signOff.click();
-  const blood = page.getByRole("document", { name: "blood-panel.pdf document" });
-  await expect.poll(() => seenIn(blood.getByRole("button", { name: /Highlight 2: Ferritin/ }), blood)).toBe(true);
+  // Sign-off opens the most urgent report still open.
+  const wound = page.getByRole("document", { name: "wound-culture.pdf document" });
+  await expect.poll(() => seenIn(wound.getByRole("button", { name: /Highlight 1: Wound swab/ }), wound)).toBe(true);
   await expect(reportsNav.getByRole("button", { name: /STI screen.*Signed off/ })).toBeVisible();
-  await expect(reportsNav.getByRole("button", { name: /Skin biopsy/ })).toBeDisabled();
+
+  // Progress is kept across a reload.
+  await page.goto("/review?report=sti");
+  await expect(reportsNav.getByRole("button", { name: /STI screen.*Signed off/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test("a doctor can review a report from the keyboard", async ({ page }) => {
-  await page.goto("/?report=blood");
+  await page.goto("/review?report=blood");
   await expect(page.getByRole("document", { name: "blood-panel.pdf document" }).locator("canvas")).toHaveCount(2);
   await expect(page.getByRole("heading", { name: "Ferritin", exact: true })).toBeVisible();
 

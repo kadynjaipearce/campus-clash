@@ -135,7 +135,7 @@ export function PdfPages({ file, zoom, marks, activeId, decided, focusTick, onSe
               const choice = decided[b.id];
               const on = activeId === b.id;
               return (
-              <button key={b.id} type="button" data-mark={b.id} data-state={state} aria-label={`Highlight ${b.n}: ${b.text}${choice ? ` Decided: ${choice}.` : ""}`} onClick={() => onSelect(b.id)} className="absolute rounded-[3px] transition-none" style={{ left: b.left, top: b.top, width: b.width, height: b.height, background: tint(state, on ? 26 : 12), boxShadow: on ? `0 0 0 1.5px ${markStates[state].color}` : undefined }}>
+              <button key={b.id} type="button" data-mark={b.id} data-state={state} aria-label={`Highlight ${b.n}: ${b.text}${choice ? ` Decided: ${choice}.` : ""}`} onClick={() => onSelect(b.id)} className="absolute rounded-[3px] transition-none" style={{ left: b.left, top: b.top, width: b.width, height: b.height, background: on ? tint(state, 22) : "transparent", borderLeft: `3px solid ${markStates[state].color}`, boxShadow: on ? `0 0 0 1.5px ${markStates[state].color}` : undefined }}>
                 <span className={`absolute top-1/2 grid -translate-y-1/2 place-items-center rounded-full font-semibold ${choice ? "text-white" : "bg-white text-[#1D1A17]"}`} style={{ ...badge(b.height), left: -badge(b.height).width - 3, background: choice ? markStates[state].color : undefined, boxShadow: `0 0 0 ${on ? 2 : 1.5}px ${markStates[state].color}` }}>{choice ? decisionMarks[choice] : b.n}</span>
               </button>
               );

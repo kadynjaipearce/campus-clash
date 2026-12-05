@@ -19,13 +19,16 @@ export type Report = {
   collected: string;
   whyOrdered: string;
   previousVisit: { date: string; summary: string };
+  priority: number;
+  urgency: string;
   findings: readonly Finding[];
 };
 
+// shortcut: priority and urgency are hand-set triage, replace with rules or model triage later.
 // shortcut: anchors are hand-written text that exists in each PDF, replace with real extraction when ingest is built.
 export const reports: readonly Report[] = [
   {
-    id: "sti", file: "/reports/sti-screen.pdf", title: "STI screen", patient: "Synthetic patient", order: "DEMO-106", collected: "5 Dec 2026", ordered: "Chlamydia, gonorrhoea, HIV, syphilis, hepatitis B",
+    id: "sti", priority: 4, urgency: "Chlamydia detected, note conflict", file: "/reports/sti-screen.pdf", title: "STI screen", patient: "Synthetic patient", order: "DEMO-106", collected: "5 Dec 2026", ordered: "Chlamydia, gonorrhoea, HIV, syphilis, hepatitis B",
     whyOrdered: "Routine sexual health check requested by the patient after a new partner. No symptoms reported.",
     previousVisit: { date: "12 Nov 2026", summary: "Contraception review. Last STI screen 14 months ago, all negative. Hepatitis B vaccinated in 2019." },
     findings: [
@@ -37,7 +40,7 @@ export const reports: readonly Report[] = [
     ],
   },
   {
-    id: "blood", file: "/reports/blood-panel.pdf", title: "Blood tests", patient: "Synthetic patient", order: "DEMO-101", collected: "5 Dec 2026", ordered: "Ferritin, HbA1c, haemoglobin",
+    id: "blood", priority: 5, urgency: "Iron worse than the note says", file: "/reports/blood-panel.pdf", title: "Blood tests", patient: "Synthetic patient", order: "DEMO-101", collected: "5 Dec 2026", ordered: "Ferritin, HbA1c, haemoglobin",
     whyOrdered: "Tiredness for three months and a family history of type 2 diabetes.",
     previousVisit: { date: "3 Sep 2026", summary: "Ferritin 25 ug/L (low) and HbA1c 44 mmol/mol. Started oral iron, advised diet changes, recheck in three months." },
     findings: [
@@ -47,7 +50,7 @@ export const reports: readonly Report[] = [
     ],
   },
   {
-    id: "skin", file: "/reports/skin-biopsy.pdf", title: "Skin biopsy", patient: "Synthetic patient", order: "DEMO-107", collected: "5 Dec 2026", ordered: "Histological diagnosis",
+    id: "skin", priority: 3, urgency: "Margins involved, site conflict in note", file: "/reports/skin-biopsy.pdf", title: "Skin biopsy", patient: "Synthetic patient", order: "DEMO-107", collected: "5 Dec 2026", ordered: "Histological diagnosis",
     whyOrdered: "Pigmented lesion on the left forearm that changed shape over six months. Punch biopsy taken in clinic.",
     previousVisit: { date: "21 Nov 2026", summary: "Skin check. Dermoscopy showed an asymmetric lesion, biopsy booked. No prior skin cancer." },
     findings: [
@@ -55,7 +58,7 @@ export const reports: readonly Report[] = [
     ],
   },
   {
-    id: "annual", file: "/reports/annual-health-check.pdf", title: "Annual health check", patient: "Synthetic patient", order: "DEMO-108", collected: "5 Dec 2026", ordered: "eGFR, vitamin D, LDL cholesterol, TSH",
+    id: "annual", priority: 6, urgency: "eGFR and LDL flagged", file: "/reports/annual-health-check.pdf", title: "Annual health check", patient: "Synthetic patient", order: "DEMO-108", collected: "5 Dec 2026", ordered: "eGFR, vitamin D, LDL cholesterol, TSH",
     whyOrdered: "Annual review for treated hypertension. Ex-smoker with a father who had a heart attack at 61.",
     previousVisit: { date: "28 Nov 2025", summary: "Blood pressure controlled on ramipril. eGFR 68 and LDL cholesterol 3.9 mmol/L. Advised diet changes, recheck in a year." },
     findings: [
@@ -66,7 +69,7 @@ export const reports: readonly Report[] = [
     ],
   },
   {
-    id: "wound", file: "/reports/wound-culture.pdf", title: "Wound culture", patient: "Synthetic patient", order: "DEMO-109", collected: "5 Dec 2026", ordered: "Blood cultures (2 sets), wound swab MCS",
+    id: "wound", priority: 1, urgency: "MRSA, resistant to current antibiotic", file: "/reports/wound-culture.pdf", title: "Wound culture", patient: "Synthetic patient", order: "DEMO-109", collected: "5 Dec 2026", ordered: "Blood cultures (2 sets), wound swab MCS",
     whyOrdered: "Cellulitis around a non-healing left shin wound with fever of 38.4 C. Started on flucloxacillin the day before.",
     previousVisit: { date: "14 Nov 2026", summary: "Diabetes review. Small left shin wound after a fall, dressed by the practice nurse. HbA1c 61 mmol/mol." },
     findings: [
@@ -76,7 +79,7 @@ export const reports: readonly Report[] = [
     ],
   },
   {
-    id: "colon", file: "/reports/colon-resection.pdf", title: "Colon resection", patient: "Synthetic patient", order: "DEMO-110", collected: "5 Dec 2026", ordered: "Histological diagnosis, margins, staging, mismatch repair",
+    id: "colon", priority: 2, urgency: "Margin under 1 mm, MDT on 12 Dec", file: "/reports/colon-resection.pdf", title: "Colon resection", patient: "Synthetic patient", order: "DEMO-110", collected: "5 Dec 2026", ordered: "Histological diagnosis, margins, staging, mismatch repair",
     whyOrdered: "Sigmoid adenocarcinoma found on colonoscopy. Laparoscopic sigmoid colectomy on 5 Dec 2026 with an indeterminate peritoneal nodule.",
     previousVisit: { date: "30 Oct 2026", summary: "Colonoscopy biopsy showed adenocarcinoma. Staging CT showed no distant spread. Referred for surgery." },
     findings: [
