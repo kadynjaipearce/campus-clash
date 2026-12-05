@@ -18,8 +18,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await page.goto("/inbox");
-    await expect(page.getByRole("heading", { name: "Investigations inbox" })).toHaveCSS("color", "rgb(0, 0, 0)");
-    const primaryAction = page.getByRole("button", { name: "Confirm match" });
+    await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toHaveCSS("color", "rgb(0, 0, 0)");
+    const primaryAction = page.getByRole("link", { name: "Start review" });
     await expect(primaryAction).toHaveCSS("background-color", "rgb(185, 80, 4)");
     await expect(primaryAction).toHaveCSS("color", "rgb(255, 255, 255)");
   });

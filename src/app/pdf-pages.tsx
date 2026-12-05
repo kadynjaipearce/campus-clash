@@ -3,6 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 
+// Red means the lab flagged the result, green means it matches the reference. Decisions show as a symbol, not a colour.
+export type MarkState = "flag" | "normal";
+export const markStates: Record<MarkState, { color: string; label: string }> = {
+  flag: { color: "var(--mark-flag)", label: "Lab flag" },
+  normal: { color: "var(--mark-normal)", label: "No lab flag" },
+};
+export const decisionMarks = { acknowledged: "✓", "follow-up": "→" } as const;
+export const tint = (state: MarkState, pct: number) => `color-mix(in oklab, ${markStates[state].color} ${pct}%, transparent)`;
+
 export type Mark = { id: string; anchor: string; lines: number; n: number; text: string; flagged: boolean };
 type Box = Mark & { left: number; top: number; width: number; height: number };
 type Layout = { w: number; h: number; boxes: Box[] };
@@ -15,19 +24,19 @@ type Props = {
   zoom: number;
   marks: readonly Mark[];
   activeId: string;
+  decided: Partial<Record<string, keyof typeof decisionMarks>>;
   focusTick: number;
   onSelect: (id: string) => void;
   onPage: (page: number, total: number) => void;
 };
 
-export function PdfPages({ file, zoom, marks, activeId, focusTick, onSelect, onPage }: Props) {
+export function PdfPages({ file, zoom, marks, activeId, decided, focusTick, onSelect, onPage }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
   const [doc, setDoc] = useState<PDFDocumentProxy>();
   const [layout, setLayout] = useState<Layout[]>([]);
   const [avail, setAvail] = useState(0);
-  const gutter = avail >= 640 ? 210 : 0;
-  const scale = Math.max(0.4, (avail - gutter - 48) / PAGE_WIDTH) * zoom;
+  const scale = Math.max(0.4, (avail - 48) / PAGE_WIDTH) * zoom;
 
   useEffect(() => {
     const el = box.current;
@@ -115,20 +124,20 @@ export function PdfPages({ file, zoom, marks, activeId, focusTick, onSelect, onP
 
   return (
     <div ref={box} aria-label={`${file.split("/").pop()} document`} role="document" onScroll={reportPage} className="h-full overflow-auto bg-neutral-200 p-4">
-      <div className="mx-auto grid w-max gap-4" style={{ paddingRight: gutter }}>
+      <div className="mx-auto grid w-max gap-4">
         {layout.map((p, i) => (
           <div key={i} data-page className="relative bg-white shadow-md" style={{ width: p.w, height: p.h }}>
             <canvas ref={(c) => { canvases.current[i] = c; }} style={{ width: p.w, height: p.h }} />
-            {p.boxes.map((b) => (
-              <button key={b.id} type="button" data-mark={b.id} aria-label={`Highlight ${b.n}: ${b.text}`} onClick={() => onSelect(b.id)} className={`absolute rounded-[3px] transition-none ${activeId === b.id ? "bg-[var(--brand)]/15 ring-1 ring-[var(--brand)]" : "hover:bg-[var(--brand)]/10"}`} style={{ left: b.left, top: b.top, width: b.width, height: b.height }}>
-                <span className={`absolute top-1/2 grid -translate-y-1/2 place-items-center rounded-full font-semibold ${activeId === b.id ? "bg-[#1D1A17] text-white" : "bg-white text-[#1D1A17] ring-1 ring-neutral-400"}`} style={{ ...badge(b.height), left: -badge(b.height).width - 3 }}>{b.n}</span>
+            {p.boxes.map((b) => {
+              const state: MarkState = b.flagged ? "flag" : "normal";
+              const choice = decided[b.id];
+              const on = activeId === b.id;
+              return (
+              <button key={b.id} type="button" data-mark={b.id} data-state={state} aria-label={`Highlight ${b.n}: ${b.text}${choice ? ` Decided: ${choice}.` : ""}`} onClick={() => onSelect(b.id)} className="absolute rounded-[3px] transition-none" style={{ left: b.left, top: b.top, width: b.width, height: b.height, background: tint(state, on ? 26 : 12), boxShadow: on ? `0 0 0 1.5px ${markStates[state].color}` : undefined }}>
+                <span className={`absolute top-1/2 grid -translate-y-1/2 place-items-center rounded-full font-semibold ${choice ? "text-white" : "bg-white text-[#1D1A17]"}`} style={{ ...badge(b.height), left: -badge(b.height).width - 3, background: choice ? markStates[state].color : undefined, boxShadow: `0 0 0 ${on ? 2 : 1.5}px ${markStates[state].color}` }}>{choice ? decisionMarks[choice] : b.n}</span>
               </button>
-            ))}
-            {gutter ? p.boxes.filter((b) => b.id === activeId).map((b) => (
-              <div key={`${b.id}-note`} role="note" aria-label={`Comment ${b.n}`} className="absolute rounded-md border border-neutral-300 bg-white px-2.5 py-2 text-xs text-[#1D1A17]" style={{ left: p.w + 14, top: b.top - 6, width: gutter - 22 }}>
-                <span className="font-semibold">{b.n}. </span>{b.text}
-              </div>
-            )) : null}
+              );
+            })}
           </div>
         ))}
       </div>

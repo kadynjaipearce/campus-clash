@@ -8,7 +8,7 @@ test("top bar navigates between pages and marks the current one", async ({ page 
 
   await nav.getByRole("link", { name: "Inbox" }).click();
   await expect(page).toHaveURL("/inbox");
-  await expect(page.getByRole("heading", { name: "Investigations inbox" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Inbox" })).toHaveAttribute("aria-current", "page");
 
   await nav.getByRole("link", { name: "Patients" }).click();

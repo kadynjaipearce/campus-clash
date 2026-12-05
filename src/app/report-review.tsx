@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus } from "luci
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { PdfPages, type Mark } from "./pdf-pages";
+import { PdfPages, decisionMarks, markStates, tint, type Mark, type MarkState } from "./pdf-pages";
 import { reports, type Finding } from "./report-fixtures";
 
 type Decision = "acknowledged" | "follow-up";
@@ -18,11 +18,13 @@ const marksByReport = new Map(reports.map((report) => [report.id, report.finding
 }))]));
 const key = (reportId: string, findingId: string) => `${reportId}:${findingId}`;
 type Decided = { choice: Decision; note: string };
+const Kbd = ({ children }: { children: string }) => <kbd className="rounded border border-current/30 px-1.5 font-mono text-xs opacity-70">{children}</kbd>;
+const stateOf = (f: Finding): MarkState => (f.flag ? "flag" : "normal");
 const status = (f: Finding, d?: Decision) => d === "acknowledged" ? "Acknowledged" : d === "follow-up" ? "Marked for follow-up" : f.flag ? "Needs decision" : "Needs acknowledgement";
 
-export function ReportReview() {
+export function ReportReview({ initialReport }: { initialReport?: string }) {
   const shell = useRef<HTMLElement>(null);
-  const [reportId, setReportId] = useState(reports[0].id);
+  const [reportId, setReportId] = useState(reports.some((r) => r.id === initialReport) ? initialReport! : reports[0].id);
   const report = reports.find((r) => r.id === reportId) ?? reports[0];
   const [activeId, setActiveId] = useState((report.findings.find((f) => f.flag) ?? report.findings[0]).id);
   const [focusTick, setFocusTick] = useState(0);
@@ -77,15 +79,52 @@ export function ReportReview() {
     if (next) openReport(next.id);
   }
 
+  function go(step: number) {
+    select(report.findings[(index + step + report.findings.length) % report.findings.length].id);
+  }
+
+  const useSuggestion = () => { if (active.suggestion) setDrafts((d) => ({ ...d, [activeKey]: active.suggestion ?? "" })); };
+  const canSign = !isSigned && todo.length === 0;
+  const decided = Object.fromEntries(report.findings.flatMap((f) => { const d = decisions[key(report.id, f.id)]; return d ? [[f.id, d.choice]] : []; }));
+
+  // Keyboard shortcuts for fast review. The ref keeps the window listener on the latest state.
+  const onKey = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  useEffect(() => {
+    onKey.current = (e) => {
+      if (e.metaKey || e.ctrlKey) {
+        if (e.key === "Enter" && !isSigned && !needsNote) { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); decide("acknowledged"); }
+        return;
+      }
+      const t = e.target as HTMLElement;
+      if (e.key === "Escape" && t.closest("textarea")) return (t as HTMLTextAreaElement).blur();
+      if (e.altKey || t.closest("input, textarea, select, [contenteditable]")) return;
+      const k = e.key.toLowerCase();
+      if (k === "arrowright" || k === "j") go(1);
+      else if (k === "arrowleft" || k === "k") go(-1);
+      else if (isSigned) return;
+      else if (k === "a" && !needsNote) decide("acknowledged");
+      else if (k === "f" && active.flag && !needsNote) decide("follow-up");
+      else if (k === "u") useSuggestion();
+      else if (k === "r") document.getElementById("reasoning")?.focus();
+      else if (k === "s" && canSign) signOff();
+      else return;
+      e.preventDefault();
+    };
+  });
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => onKey.current(e);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
   function toggleFull() {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void shell.current?.requestFullscreen();
   }
 
-  const go = (step: number) => select(report.findings[(index + step + report.findings.length) % report.findings.length].id);
   const pick = (choice: Decision) => (
-    <Button type="button" className={btn} variant={choice === "acknowledged" ? "default" : "outline"} aria-pressed={current?.choice === choice} disabled={needsNote} onClick={() => decide(choice)}>
-      {choice === "acknowledged" ? "Acknowledge" : "Needs follow-up"}
+    <Button type="button" className={`${btn} h-12 justify-between text-base`} variant={choice === "acknowledged" ? "default" : "outline"} aria-pressed={current?.choice === choice} aria-keyshortcuts={choice === "acknowledged" ? "A" : "F"} disabled={needsNote} onClick={() => decide(choice)}>
+      {choice === "acknowledged" ? "Acknowledge" : "Follow up"}<Kbd>{choice === "acknowledged" ? "A" : "F"}</Kbd>
     </Button>
   );
 
@@ -115,13 +154,18 @@ export function ReportReview() {
       <div className="flex h-[80dvh] min-h-0 min-w-0 flex-col lg:h-auto">
         <div className="flex items-center gap-1 border-b border-border bg-card px-2">
           <p className="min-w-0 flex-1 truncate px-1 text-sm"><span className="font-semibold">{report.title}</span><span className="text-muted-foreground"> · Page {pageInfo.page} of {pageInfo.total}</span></p>
+          <ul aria-label="Highlight colours" className="hidden items-center gap-3 px-2 text-xs text-muted-foreground xl:flex">
+            {Object.values(markStates).map((m) => <li key={m.label} className="flex items-center gap-1"><span className="size-2.5 rounded-full" style={{ background: m.color }} />{m.label}</li>)}
+            <li>{decisionMarks.acknowledged} Acknowledged</li>
+            <li>{decisionMarks["follow-up"]} Follow up</li>
+          </ul>
           <Button type="button" variant="ghost" size="icon" className="size-11 transition-none" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}><Minus /></Button>
           <span className="w-11 text-center text-sm tabular-nums">{Math.round(zoom * 100)}%</span>
           <Button type="button" variant="ghost" size="icon" className="size-11 transition-none" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(2, +(z + 0.2).toFixed(1)))}><Plus /></Button>
           <Button type="button" variant="ghost" size="icon" className="size-11 transition-none" aria-label={full ? "Exit full screen" : "Full screen"} onClick={toggleFull}>{full ? <Minimize /> : <Maximize />}</Button>
         </div>
         <div className="min-h-0 flex-1">
-          <PdfPages key={report.file} file={report.file} zoom={zoom} marks={marksByReport.get(report.id) ?? []} activeId={activeId} focusTick={focusTick} onSelect={select} onPage={onPage} />
+          <PdfPages key={report.file} file={report.file} zoom={zoom} marks={marksByReport.get(report.id) ?? []} activeId={activeId} decided={decided} focusTick={focusTick} onSelect={select} onPage={onPage} />
         </div>
       </div>
 
@@ -134,7 +178,7 @@ export function ReportReview() {
               return (
                 <li key={f.id} className="flex-1">
                   <button type="button" aria-current={activeId === f.id ? "step" : undefined} aria-label={`Result ${i + 1}: ${f.name}, ${status(f, decisions[key(report.id, f.id)]?.choice).toLowerCase()}`} onClick={() => select(f.id)} className="grid h-11 w-full items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
-                    <span className={`h-1.5 rounded-full ${activeId === f.id ? "bg-foreground" : done ? "bg-primary" : "bg-border"}`} />
+                    <span className="h-1.5 rounded-full" style={{ background: tint(stateOf(f), done || activeId === f.id ? 100 : 30), outline: activeId === f.id ? "1.5px solid var(--foreground)" : undefined, outlineOffset: 2 }} />
                   </button>
                 </li>
               );
@@ -149,7 +193,8 @@ export function ReportReview() {
             <h3 className="mt-1 text-2xl font-semibold tracking-tight">{active.name}</h3>
             <p className="mt-1 flex flex-wrap items-center gap-2">
               <span className="font-medium">{active.result}</span>
-              {active.flag ? <span className="rounded-full border border-primary px-2 py-0.5 text-xs font-medium">{active.flag}</span> : <span className="text-sm text-muted-foreground">No lab flag</span>}
+              {active.flag ? <span className="text-sm font-medium" style={{ color: markStates.flag.color }}>Lab flag: {active.flag}</span> : null}
+              <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium" style={{ background: tint(stateOf(active), 15) }}><span className="size-2 rounded-full" style={{ background: markStates[stateOf(active)].color }} />{active.flag ? "Needs decision" : "No lab flag"}</span>
             </p>
             <p className="mt-3 text-sm text-muted-foreground">{active.reason}</p>
           </div>
@@ -170,8 +215,8 @@ export function ReportReview() {
               <Label htmlFor="reasoning">Your reasoning{active.flag ? "" : " (optional)"}</Label>
               {/* TODO(llm): replace the fixture suggestion with reasoning from the model. */}
               {active.suggestion && draft !== active.suggestion ? (
-                <button type="button" onClick={() => setDrafts((d) => ({ ...d, [activeKey]: active.suggestion ?? "" }))} className="min-h-11 rounded-md border border-dashed border-border p-2 text-start text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                  <span className="font-medium text-foreground">Use suggestion: </span>{active.suggestion}
+                <button type="button" aria-keyshortcuts="U" onClick={useSuggestion} className="flex min-h-11 items-start gap-2 rounded-md border border-dashed border-border p-2 text-start text-sm text-muted-foreground hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+                  <span className="flex-1"><span className="font-medium text-foreground">Use suggestion: </span>{active.suggestion}</span><Kbd>U</Kbd>
                 </button>
               ) : null}
               <Textarea id="reasoning" value={draft} onChange={(e) => setDrafts((d) => ({ ...d, [activeKey]: e.target.value }))} placeholder={active.flag ? "Why you made this call" : "Add a note if needed"} />
@@ -180,12 +225,13 @@ export function ReportReview() {
                 {active.flag ? pick("follow-up") : null}
               </fieldset>
               {current ? <p className="text-xs text-muted-foreground">Decided: {current.choice === "acknowledged" ? "acknowledged" : "needs follow-up"}. You can change it until sign-off.</p> : null}
+              <p className="text-xs text-muted-foreground">Keys: A acknowledge, F follow up, U suggestion, R reasoning, arrows to move, S sign off.</p>
             </div>
           )}
         </div>
 
         <div className="border-t border-border p-3">
-          <Button type="button" className={`${btn} w-full`} disabled={isSigned || todo.length > 0} onClick={signOff}>{isSigned ? "Signed off" : todo.length ? `Sign off report (${todo.length} left)` : "Sign off report"}</Button>
+          <Button type="button" className={`${btn} h-12 w-full justify-between text-base`} aria-keyshortcuts="S" disabled={!canSign} onClick={signOff}>{isSigned ? "Signed off" : todo.length ? `Sign off report (${todo.length} left)` : "Sign off report"}<Kbd>S</Kbd></Button>
         </div>
       </aside>
     </section>

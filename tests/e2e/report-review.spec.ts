@@ -24,7 +24,7 @@ test("the real PDF opens at the flagged result and every result needs a decision
   await expect(page.getByText(/Page \d of 2/)).toBeVisible();
   const flag = doc.getByRole("button", { name: /Highlight 1: Chlamydia/ });
   await expect.poll(() => seenIn(flag, doc)).toBe(true);
-  await expect(doc.getByRole("note", { name: "Comment 1" })).toContainText("Lab flag: Abnormal");
+  await expect(flag).toHaveAccessibleName(/Lab flag: Abnormal/);
   await expect(page.getByText("The lab flagged it Abnormal: result Detected, reference Not detected.", { exact: false })).toBeVisible();
 
   await expect(page.getByText("Result 1 of 5 · 5 left")).toBeVisible();
@@ -43,7 +43,7 @@ test("the real PDF opens at the flagged result and every result needs a decision
 
   await decide(page, 2, "Gonorrhoea", "Acknowledge");
   await decide(page, 3, "HIV", "Acknowledge");
-  await decide(page, 4, "Syphilis", "Needs follow-up", "Repeat sample in two weeks as the lab advises.");
+  await decide(page, 4, "Syphilis", "Follow up", "Repeat sample in two weeks as the lab advises.");
   await expect(page.getByText(/· 1 left$/)).toBeVisible();
   await expect(signOff).toBeDisabled();
   await decide(page, 5, "Hepatitis B", "Acknowledge");
@@ -59,4 +59,26 @@ test("the real PDF opens at the flagged result and every result needs a decision
   await expect(reportsNav.getByRole("button", { name: /STI screen.*Signed off/ })).toBeVisible();
   await expect(reportsNav.getByRole("button", { name: /Skin biopsy/ })).toBeDisabled();
   expect(errors).toEqual([]);
+});
+
+test("a doctor can review a report from the keyboard", async ({ page }) => {
+  await page.goto("/?report=blood");
+  await expect(page.getByRole("document", { name: "blood-panel.pdf document" }).locator("canvas")).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "Ferritin", exact: true })).toBeVisible();
+
+  await page.keyboard.press("a");
+  await expect(page.getByRole("heading", { name: "Ferritin", exact: true })).toBeVisible();
+  await page.keyboard.press("u");
+  await expect(page.getByLabel("Your reasoning")).toHaveValue(/Ferritin lower than September/);
+  await page.keyboard.press("f");
+  await expect(page.getByRole("heading", { name: "Haemoglobin", exact: true })).toBeVisible();
+
+  await page.keyboard.press("a");
+  await expect(page.getByRole("heading", { name: "HbA1c", exact: true })).toBeVisible();
+  await page.keyboard.press("r");
+  await page.keyboard.type("Book a diabetes review.");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(page.getByRole("button", { name: /^Sign off report/ })).toBeEnabled();
+  await page.keyboard.press("s");
+  await expect(page.getByRole("navigation", { name: "Reports" }).getByRole("button", { name: /Blood tests.*Signed off/ })).toBeVisible();
 });
