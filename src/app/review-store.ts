@@ -2,11 +2,12 @@ import { useSyncExternalStore } from "react";
 
 export type Decision = "acknowledged" | "follow-up" | "corrected";
 export type Decided = { choice: Decision; note: string };
-export type ReviewState = { decisions: Partial<Record<string, Decided>>; signed: Partial<Record<string, true>> };
+export type LineNote = { id: string; page: number; first: number; last: number; quote: string; text: string };
+export type ReviewState = { decisions: Partial<Record<string, Decided>>; signed: Partial<Record<string, true>>; notes: Partial<Record<string, LineNote[]>> };
 
 // shortcut: review progress lives in this browser's localStorage, move to the database when there are real users.
 const KEY = "campus-clash-review";
-const empty: ReviewState = { decisions: {}, signed: {} };
+const empty: ReviewState = { decisions: {}, signed: {}, notes: {} };
 const listeners = new Set<() => void>();
 let raw: string | null = null;
 let cache = empty;
@@ -15,7 +16,7 @@ function getReview(): ReviewState {
   const next = localStorage.getItem(KEY);
   if (next !== raw) {
     raw = next;
-    cache = next ? (JSON.parse(next) as ReviewState) : empty;
+    cache = next ? { ...empty, ...(JSON.parse(next) as ReviewState) } : empty;
   }
   return cache;
 }

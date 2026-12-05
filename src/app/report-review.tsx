@@ -1,15 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { clinicalNotes, type Item } from "./note-checks";
 import { patientFor } from "./patient-fixtures";
-import { PdfPages, decisionMarks, markStates, tint, type Mark, type MarkState } from "./pdf-pages";
+import { PdfPages, decisionMarks, markStates, tint, type Mark, type MarkState, type Selection } from "./pdf-pages";
 import { reports, type Report } from "./report-fixtures";
-import { setReview, useReview, type Decided, type Decision } from "./review-store";
+import { setReview, useReview, type Decided, type Decision, type LineNote } from "./review-store";
 import { byPriority, itemsOf, key, openItems } from "./triage";
 
 const btn = "h-auto min-h-11 whitespace-normal transition-none";
@@ -30,7 +31,7 @@ const marksByReport = new Map(reports.map((report) => [report.id, itemsOf(report
 
 export function ReportReview({ initialReport }: { initialReport?: string }) {
   const shell = useRef<HTMLElement>(null);
-  const { decisions, signed } = useReview();
+  const { decisions, signed, notes } = useReview();
   const [reportId, setReportId] = useState(reports.some((r) => r.id === initialReport) ? initialReport! : byPriority[0].id);
   const report = reports.find((r) => r.id === reportId) ?? byPriority[0];
   const items = itemsOf(report);
@@ -42,6 +43,11 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
   const [full, setFull] = useState(false);
   const [showContext, setShowContext] = useState(false);
   const [drafts, setDrafts] = useState<Partial<Record<string, string>>>({});
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [noteText, setNoteText] = useState("");
+  const [focusNote, setFocusNote] = useState<{ id: string; tick: number } | null>(null);
+  const reportNotes = notes[report.id] ?? [];
 
   const todo = openItems(report, decisions);
   const isSigned = Boolean(signed[report.id]);
@@ -77,6 +83,41 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
     setReportId(next.id);
     setActiveId(firstOpen(next, decisions).id);
     setPageInfo({ page: 1, total: 1 });
+    setSelection(null);
+  }
+
+  function startNote(target: Selection) {
+    setSelection(target);
+    setNoteText("");
+    setNoteOpen(true);
+  }
+
+  // Keyboard route to a note: the line of the result or note check being reviewed.
+  function noteActiveLine() {
+    const mark = document.querySelector<HTMLElement>(`[data-mark="${CSS.escape(activeId)}"]`);
+    if (!mark) return;
+    const page = Number(mark.closest<HTMLElement>("[data-page-index]")?.dataset.pageIndex ?? 1);
+    const line = Number(mark.dataset.line ?? 0);
+    const quote = document.querySelector<HTMLElement>(`[data-page-index="${page}"] [data-line="${line}"][data-line-text]`)?.dataset.lineText ?? active.anchor;
+    startNote({ page, first: line, last: line, quote });
+  }
+
+  function saveNote() {
+    if (!selection || !noteText.trim()) return;
+    const note: LineNote = { id: crypto.randomUUID(), ...selection, text: noteText.trim() };
+    setReview((s) => ({ ...s, notes: { ...s.notes, [report.id]: [...(s.notes[report.id] ?? []), note] } }));
+    setNoteOpen(false);
+    setSelection(null);
+    setNoteText("");
+  }
+
+  function jumpToNote(id: string) {
+    setFocusNote((current) => ({ id, tick: (current?.tick ?? 0) + 1 }));
+  }
+
+  function removeNote(id: string) {
+    if (focusNote?.id === id) setFocusNote(null);
+    setReview((s) => ({ ...s, notes: { ...s.notes, [report.id]: (s.notes[report.id] ?? []).filter((n) => n.id !== id) } }));
   }
 
   function decide(choice: Decision) {
@@ -119,6 +160,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
       else if (k === "c" && isNote && !needsNote) decide("corrected");
       else if (k === "u") useSuggestion();
       else if (k === "r") document.getElementById("reasoning")?.focus();
+      else if (k === "n") noteActiveLine();
       else if (k === "s" && canSign) signOff();
       else return;
       e.preventDefault();
@@ -180,6 +222,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
               <li className="flex items-center gap-2"><span className="w-3 text-center">{decisionMarks.acknowledged}</span>Acknowledged</li>
               <li className="flex items-center gap-2"><span className="w-3 text-center">{decisionMarks["follow-up"]}</span>Follow up</li>
               <li className="flex items-center gap-2"><span className="w-3 text-center">{decisionMarks.corrected}</span>Note corrected</li>
+              <li className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: "var(--brand)" }} />Your note</li>
             </ul>
           </div>
           <Button type="button" variant="ghost" size="icon" className="size-11 transition-none" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}><Minus /></Button>
@@ -187,8 +230,18 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
           <Button type="button" variant="ghost" size="icon" className="size-11 transition-none" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(2, +(z + 0.2).toFixed(1)))}><Plus /></Button>
           <Button type="button" variant="ghost" size="icon" className="size-11 transition-none" aria-label={full ? "Exit full screen" : "Full screen"} onClick={toggleFull}>{full ? <Minimize /> : <Maximize />}</Button>
         </div>
+        {selection && !isSigned ? (
+          <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted px-2 py-1.5">
+            <p className="min-w-0 flex-1 truncate text-sm">
+              {selection.first === selection.last ? `Line ${selection.first + 1}` : `Lines ${selection.first + 1} to ${selection.last + 1}`} on page {selection.page}
+              <span className="text-muted-foreground"> · {selection.quote}</span>
+            </p>
+            <Button type="button" className="min-h-11 transition-none" onClick={() => { setNoteText(""); setNoteOpen(true); }} aria-keyshortcuts="N">Add note</Button>
+            <Button type="button" variant="ghost" className="min-h-11 transition-none" onClick={() => setSelection(null)}>Clear</Button>
+          </div>
+        ) : null}
         <div className="min-h-0 flex-1">
-          <PdfPages key={report.file} file={report.file} zoom={zoom} marks={marksByReport.get(report.id) ?? []} activeId={activeId} decided={decided} focusTick={focusTick} onSelect={select} onPage={onPage} />
+          <PdfPages key={report.file} file={report.file} zoom={zoom} marks={marksByReport.get(report.id) ?? []} notes={reportNotes} selection={selection} focusNote={focusNote} activeId={activeId} decided={decided} focusTick={focusTick} onSelect={select} onSelectLines={setSelection} onPage={onPage} />
         </div>
       </div>
 
@@ -245,6 +298,29 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
             <button type="button" aria-expanded={showContext} onClick={() => setShowContext((v) => !v)} className="min-h-11 justify-self-start text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{showContext ? "Show less" : "Show full context"}</button>
           </div>
 
+          {reportNotes.length ? (
+            <section aria-labelledby="your-notes" className="grid gap-2">
+              <h4 id="your-notes" className={label}>Your notes on this report</h4>
+              <ul className="grid gap-2">
+                {reportNotes.map((note) => (
+                  <li key={note.id} className={`rounded-md border p-2 ${focusNote?.id === note.id ? "border-primary bg-muted" : "border-border"}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <button type="button" onClick={() => jumpToNote(note.id)} className="min-h-11 flex-1 text-start focus-visible:outline-2 focus-visible:outline-ring">
+                        <span className="block text-xs text-muted-foreground">
+                          Page {note.page}, {note.first === note.last ? `line ${note.first + 1}` : `lines ${note.first + 1} to ${note.last + 1}`} · <span className="font-medium text-primary underline-offset-4 hover:underline">Go to line</span>
+                        </span>
+                        <span className="mt-1 block">{note.text}</span>
+                      </button>
+                      {isSigned ? null : (
+                        <Button type="button" variant="ghost" size="icon-sm" className="-my-1 shrink-0 transition-none" aria-label={`Remove note on page ${note.page}`} onClick={() => removeNote(note.id)}><Trash2 /></Button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           {isSigned ? (
             <div className="text-sm">
               <p className={label}>Your decision</p>
@@ -275,6 +351,26 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
           <Button type="button" variant={canSign ? "default" : "outline"} className={`${btn} h-12 w-full justify-between text-base`} aria-keyshortcuts="S" disabled={!canSign} onClick={signOff}>{isSigned ? "Signed off" : todo.length ? `Sign off report (${todo.length} left)` : "Sign off report"}<Kbd>S</Kbd></Button>
         </div>
       </aside>
+
+      <Dialog open={noteOpen} onOpenChange={setNoteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add note</DialogTitle>
+            <DialogDescription>
+              {selection ? `Page ${selection.page}, ${selection.first === selection.last ? `line ${selection.first + 1}` : `lines ${selection.first + 1} to ${selection.last + 1}`} · ${report.title}` : ""}
+            </DialogDescription>
+          </DialogHeader>
+          {selection ? <blockquote className="max-h-24 overflow-auto rounded-md border-l-4 bg-muted p-2 text-sm" style={{ borderColor: "var(--brand)" }}>{selection.quote}</blockquote> : null}
+          <div className="grid gap-1.5">
+            <Label htmlFor="line-note">Your note</Label>
+            <Textarea id="line-note" value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="What you noticed on this line" className="min-h-24" />
+          </div>
+          <DialogFooter>
+            <DialogClose render={<Button type="button" variant="outline" className="min-h-11" />}>Cancel</DialogClose>
+            <Button type="button" className="min-h-11" disabled={!noteText.trim()} onClick={saveNote}>Save note</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
