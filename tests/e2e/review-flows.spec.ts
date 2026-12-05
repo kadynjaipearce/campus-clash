@@ -122,6 +122,8 @@ test("signing off updates the inbox, the patients page and where review starts",
   await page.goto("/");
   const table = page.getByRole("table", { name: "Incoming reports" });
   await expect(table.getByRole("row", { name: /Wound culture.*Signed off/ })).toBeVisible();
+  // A done report no longer shows an urgency level.
+  await expect(table.getByRole("row", { name: /Wound culture/ })).toContainText("Done");
   await expect(page.getByText("6 reports received · 5 to review", { exact: false })).toBeVisible();
   await expect(page.getByRole("link", { name: "Start review" })).toHaveAttribute("href", "/review?report=colon");
 

@@ -9,6 +9,15 @@ test("the inbox lists reports most urgent first and opens one in review", async 
   await expect(rows.nth(1)).toContainText("MRSA, resistant to current antibiotic");
   await expect(rows.nth(1)).toContainText("Ruth Adeyemi");
   await expect(table.getByRole("row", { name: /Blood tests.*Ines Okafor.*4 to review/ })).toBeVisible();
+
+  // Urgency comes from the reporter's open results and how long it has waited unsigned.
+  await expect(table.getByRole("row", { name: /Wound culture/ })).toContainText("Medium");
+  await expect(table.getByRole("row", { name: /Wound culture/ })).toContainText("Today unsigned");
+  await expect(table.getByRole("row", { name: /Colon resection/ })).toContainText("Critical");
+  await expect(table.getByRole("row", { name: /Colon resection/ })).toContainText("6 days unsigned");
+  await expect(table.getByRole("row", { name: /STI screen/ })).toContainText("High");
+  await expect(table.getByRole("row", { name: /Skin biopsy/ })).toContainText("Medium");
+  await expect(table.getByRole("columnheader", { name: "Urgency" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Start review" })).toHaveAttribute("href", "/review?report=wound");
 
   await table.getByRole("link", { name: "Blood tests" }).click();
