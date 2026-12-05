@@ -36,3 +36,21 @@ The tagline is the rule: the system never sends a handover on its own authority.
 5. **Log every event.** Record what came in, what the system did, the confidence and uncertainty flags, and who approved, edited or denied it, with timestamps.
 
 Out of scope for the prototype: sending the report onward, long-term storage obligations, and real clinical decision support.
+
+## Hackathon prototype: reconcile pathology requests and reports
+
+When lab reports arrive separately, GP practice staff need to work out which tests on the original request have come back. [Best Practice Premier's guide](https://kb.bestpracticesoftware.com/bppremier/spectra/Clinical/PathologyandRadiology/ManageResults.htm) says it can mark a request as **Partial**, but cannot automatically tell whether every test on it has been returned. A report without the original order number can also leave the request marked **Outstanding**. In a [study of 40 general practice staff in Scotland](https://pmc.ncbi.nlm.nih.gov/articles/PMC3918986/), staff described receiving only some results and manually checking reports against a log. The study does not establish how often this happens in Australian clinics.
+
+### One screen, one synthetic case
+
+Show the original request alongside the incoming reports. Use one synthetic patient, three requested tests, and two incoming reports:
+
+| Requested test | What the reviewer sees |
+| --- | --- |
+| Ferritin | **Matched.** The test name and original order number match. |
+| Full blood count | **Check this match.** A report says "Complete blood count" and has no order number. Show the source lines and dates. The reviewer can **Confirm match** or **Leave open**. |
+| HbA1c | **No matching report in the documents provided.** Keep the test open. |
+
+Use AI to extract test names and dates from differently formatted reports. Use ordinary matching rules when the fields are clear. Only the reviewer can confirm an ambiguous match. In a second demo run, use an older blood count report for the same synthetic patient: the reviewer rejects it because it belongs to a previous visit, so the blood count stays open alongside HbA1c.
+
+A confirmed match means the report was received for this request. It does not mean a clinician reviewed the result. The prototype does not interpret results, contact patients, use real patient data, or integrate with practice software.
