@@ -27,7 +27,7 @@ test("the real PDF opens at the flagged result and every result needs a decision
   await expect(flag).toHaveAccessibleName(/Lab flag: Abnormal/);
   await expect(page.getByText("The lab flagged it Abnormal: result Detected, reference Not detected.", { exact: false })).toBeVisible();
 
-  await expect(page.getByText("Result 1 of 5 · 5 left")).toBeVisible();
+  await expect(page.getByText("Result 1 of 6 · 6 left")).toBeVisible();
   await expect(signOff).toBeDisabled();
   await expect(reportsNav.getByRole("button", { name: /Blood tests/ })).toBeDisabled();
 
@@ -44,9 +44,21 @@ test("the real PDF opens at the flagged result and every result needs a decision
   await decide(page, 2, "Gonorrhoea", "Acknowledge");
   await decide(page, 3, "HIV", "Acknowledge");
   await decide(page, 4, "Syphilis", "Follow up", "Repeat sample in two weeks as the lab advises.");
-  await expect(page.getByText(/· 1 left$/)).toBeVisible();
+  await expect(page.getByText(/· 2 left$/)).toBeVisible();
   await expect(signOff).toBeDisabled();
   await decide(page, 5, "Hepatitis B", "Acknowledge");
+  await expect(signOff).toBeDisabled();
+
+  // The note says bloods were declined, the report proves serum was received.
+  await expect(page.getByRole("heading", { name: "Bloods declined", exact: true })).toBeVisible();
+  await expect(page.getByRole("blockquote")).toHaveText("Patient declined bloods.");
+  await expect(page.getByText("The lab received urine and serum")).toBeVisible();
+  const proof = doc.getByRole("button", { name: /Highlight 6: Note conflict, Bloods declined/ });
+  await expect.poll(() => seenIn(proof, doc)).toBe(true);
+  await expect(page.getByRole("group", { name: "Decision for Bloods declined" }).getByRole("button", { name: "Correct note" })).toBeDisabled();
+  await page.getByRole("button", { name: /^Use suggestion/ }).click();
+  await page.getByRole("group", { name: "Decision for Bloods declined" }).getByRole("button", { name: "Correct note" }).click();
+  await expect(proof).toHaveAccessibleName(/Decided: corrected/);
 
   await page.getByRole("list", { name: "Results" }).getByRole("button", { name: /^Result 4: Syphilis/ }).click();
   await expect(page.getByLabel("Your reasoning")).toHaveValue("Repeat sample in two weeks as the lab advises.");
@@ -78,6 +90,11 @@ test("a doctor can review a report from the keyboard", async ({ page }) => {
   await page.keyboard.press("r");
   await page.keyboard.type("Book a diabetes review.");
   await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(page.getByRole("heading", { name: "Iron improving", exact: true })).toBeVisible();
+  await page.keyboard.press("c");
+  await expect(page.getByRole("heading", { name: "Iron improving", exact: true })).toBeVisible();
+  await page.keyboard.press("u");
+  await page.keyboard.press("c");
   await expect(page.getByRole("button", { name: /^Sign off report/ })).toBeEnabled();
   await page.keyboard.press("s");
   await expect(page.getByRole("navigation", { name: "Reports" }).getByRole("button", { name: /Blood tests.*Signed off/ })).toBeVisible();

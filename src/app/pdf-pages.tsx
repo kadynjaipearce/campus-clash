@@ -3,16 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 
-// Red means the lab flagged the result, green means it matches the reference. Decisions show as a symbol, not a colour.
-export type MarkState = "flag" | "normal";
+// Red means the lab flagged the result, green means no flag, violet means the report contradicts the clinician's note.
+// Decisions show as a symbol, not a colour.
+export type MarkState = "flag" | "normal" | "note";
 export const markStates: Record<MarkState, { color: string; label: string }> = {
   flag: { color: "var(--mark-flag)", label: "Lab flag" },
   normal: { color: "var(--mark-normal)", label: "No lab flag" },
+  note: { color: "var(--mark-note)", label: "Conflicts with your note" },
 };
-export const decisionMarks = { acknowledged: "✓", "follow-up": "→" } as const;
+export const decisionMarks = { acknowledged: "✓", "follow-up": "→", corrected: "✎" } as const;
 export const tint = (state: MarkState, pct: number) => `color-mix(in oklab, ${markStates[state].color} ${pct}%, transparent)`;
 
-export type Mark = { id: string; anchor: string; lines: number; n: number; text: string; flagged: boolean };
+export type Mark = { id: string; anchor: string; lines: number; n: number; text: string; state: MarkState };
 type Box = Mark & { left: number; top: number; width: number; height: number };
 type Layout = { w: number; h: number; boxes: Box[] };
 
@@ -129,7 +131,7 @@ export function PdfPages({ file, zoom, marks, activeId, decided, focusTick, onSe
           <div key={i} data-page className="relative bg-white shadow-md" style={{ width: p.w, height: p.h }}>
             <canvas ref={(c) => { canvases.current[i] = c; }} style={{ width: p.w, height: p.h }} />
             {p.boxes.map((b) => {
-              const state: MarkState = b.flagged ? "flag" : "normal";
+              const state = b.state;
               const choice = decided[b.id];
               const on = activeId === b.id;
               return (
