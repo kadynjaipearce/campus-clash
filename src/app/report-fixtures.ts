@@ -54,4 +54,36 @@ export const reports: readonly Report[] = [
       { id: "diagnosis", name: "Diagnosis", anchor: "Atypical melanocytic proliferation, left forearm.", result: "Atypical melanocytic proliferation", flag: "Margins involved", lines: 2, reason: "Ordered as a histological diagnosis, matched the Diagnosis section. The report states the margins are involved and advises re-excision.", suggestion: "Atypical lesion with involved margins. Refer for re-excision and discuss at the skin cancer meeting." },
     ],
   },
+  {
+    id: "annual", file: "/reports/annual-health-check.pdf", title: "Annual health check", patient: "Synthetic patient", order: "DEMO-108", collected: "5 Dec 2026", ordered: "eGFR, vitamin D, LDL cholesterol, TSH",
+    whyOrdered: "Annual review for treated hypertension. Ex-smoker with a father who had a heart attack at 61.",
+    previousVisit: { date: "28 Nov 2025", summary: "Blood pressure controlled on ramipril. eGFR 68 and LDL cholesterol 3.9 mmol/L. Advised diet changes, recheck in a year." },
+    findings: [
+      { id: "egfr", name: "eGFR", anchor: "eGFR (CKD-EPI 2021)", result: "54 mL/min/1.73m2", flag: "Low", reason: "Ordered as eGFR, matched \"eGFR (CKD-EPI 2021)\" in electrolytes, urea and creatinine. The lab flagged it Low: 54 against a range above 60.", suggestion: "eGFR down from 68 to 54 on an ACE inhibitor. Repeat creatinine and urine ACR within three months and review medicines that affect the kidneys." },
+      { id: "vitd", name: "Vitamin D", anchor: "25-hydroxy vitamin D", result: "62 nmol/L", reason: "Ordered as vitamin D, matched \"25-hydroxy vitamin D\". 62 nmol/L is inside the lab range of 50 to 150, no flag." },
+      { id: "ldl", name: "LDL cholesterol", anchor: "LDL cholesterol (calculated)", result: "4.9 mmol/L", flag: "High", reason: "Ordered as LDL cholesterol, matched \"LDL cholesterol (calculated)\" in lipid studies. The lab flagged it High: 4.9 mmol/L against a target below 3.5.", suggestion: "LDL up from 3.9 to 4.9 despite diet advice, with a family history. Calculate absolute cardiovascular risk and discuss starting a statin." },
+      { id: "tsh", name: "TSH", anchor: "Thyroid stimulating hormone", result: "1.8 mIU/L", reason: "Ordered as TSH, matched \"Thyroid stimulating hormone\" in thyroid function. 1.8 mIU/L is inside the lab range of 0.4 to 4.0, no flag." },
+    ],
+  },
+  {
+    id: "wound", file: "/reports/wound-culture.pdf", title: "Wound culture", patient: "Synthetic patient", order: "DEMO-109", collected: "5 Dec 2026", ordered: "Blood cultures (2 sets), wound swab MCS",
+    whyOrdered: "Cellulitis around a non-healing left shin wound with fever of 38.4 C. Started on flucloxacillin the day before.",
+    previousVisit: { date: "14 Nov 2026", summary: "Diabetes review. Small left shin wound after a fall, dressed by the practice nurse. HbA1c 61 mmol/mol." },
+    findings: [
+      { id: "swab", name: "Wound swab", anchor: "Wound swab culture, left shin", result: "Heavy growth S. aureus", flag: "Abnormal", reason: "Ordered as wound swab MCS, matched \"Wound swab culture, left shin\". The lab flagged it Abnormal: heavy growth of Staphylococcus aureus with pus cells on the Gram stain.", suggestion: "Heavy S. aureus growth with pus cells supports a true wound infection. Check the susceptibility results before choosing an antibiotic." },
+      { id: "fluclox", name: "Flucloxacillin", anchor: "Flucloxacillin (cefoxitin screen)", result: "Resistant", flag: "MRSA", reason: "Matched \"Flucloxacillin (cefoxitin screen)\" in the S. aureus susceptibility table. The lab flagged it MRSA: the isolate is resistant to flucloxacillin, the antibiotic the patient is taking.", suggestion: "MRSA resistant to the current flucloxacillin. Contact the patient today to switch to doxycycline or co-trimoxazole per the susceptibilities." },
+      { id: "bloodcx", name: "Blood cultures", anchor: "Blood culture sets 1 and 2", result: "No growth at 5 days", reason: "Ordered as blood cultures, matched \"Blood culture sets 1 and 2\". No growth after five days of incubation and the lab added no flag." },
+    ],
+  },
+  {
+    id: "colon", file: "/reports/colon-resection.pdf", title: "Colon resection", patient: "Synthetic patient", order: "DEMO-110", collected: "5 Dec 2026", ordered: "Histological diagnosis, margins, staging, mismatch repair",
+    whyOrdered: "Sigmoid adenocarcinoma found on colonoscopy. Laparoscopic sigmoid colectomy on 5 Dec 2026 with an indeterminate peritoneal nodule.",
+    previousVisit: { date: "30 Oct 2026", summary: "Colonoscopy biopsy showed adenocarcinoma. Staging CT showed no distant spread. Referred for surgery." },
+    findings: [
+      { id: "colondx", name: "Diagnosis", anchor: "A. Sigmoid colon, colectomy: moderately differentiated adenocarcinoma, pT3 pN1b.", result: "Adenocarcinoma pT3 pN1b", reason: "Ordered as a histological diagnosis, matched the Diagnosis section. Two of 21 lymph nodes are involved. The doughnuts and the peritoneal nodule show no malignancy." },
+      { id: "crm", name: "Circumferential margin", anchor: "Circumferential margin: 0.8 mm (tumour within 1 mm, block A6)", result: "0.8 mm", flag: "Within 1 mm", reason: "Ordered as margins, matched the synoptic line \"Circumferential margin\". The report states tumour lies within 1 mm of the margin, which its comment treats as positive for prognosis.", suggestion: "Close circumferential margin under 1 mm. Make sure it is raised at the colorectal MDT on 12 Dec 2026." },
+      { id: "lvi", name: "Lymphovascular invasion", anchor: "Lymphovascular invasion: Present (extramural venous invasion, block A4)", result: "Present", flag: "EMVI present", reason: "Ordered as staging, matched the synoptic line \"Lymphovascular invasion\". The report states extramural venous invasion is present, an adverse prognostic factor.", suggestion: "Extramural venous invasion with node-positive disease. Expect an adjuvant chemotherapy referral from the MDT." },
+      { id: "mmr", name: "Mismatch repair", anchor: "Mismatch repair protein summary", result: "Proficient (pMMR)", reason: "Ordered as mismatch repair status, matched \"Mismatch repair protein summary\" in immunohistochemistry. All four proteins are retained, no flag." },
+    ],
+  },
 ];
