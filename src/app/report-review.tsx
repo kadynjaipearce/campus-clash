@@ -141,7 +141,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
     corrected: { text: "Correct note", key: "C" },
   };
   const pick = (choice: Decision, primary: boolean) => (
-    <Button type="button" className={`${btn} h-12 justify-between text-base`} variant={primary ? "default" : "outline"} aria-pressed={current?.choice === choice} aria-keyshortcuts={choices[choice].key} disabled={needsNote} onClick={() => decide(choice)}>
+    <Button type="button" className={`${btn} h-12 justify-between text-base`} variant={(current ? current.choice === choice : primary && !needsNote) ? "default" : "outline"} aria-pressed={current?.choice === choice} aria-keyshortcuts={choices[choice].key} disabled={needsNote} onClick={() => decide(choice)}>
       {choices[choice].text}<Kbd>{choices[choice].key}</Kbd>
     </Button>
   );

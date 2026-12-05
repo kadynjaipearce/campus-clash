@@ -84,6 +84,9 @@ test("a decision can be changed until sign-off, then the report is read only", a
   await results.getByRole("button", { name: /^Result 1: Diagnosis/ }).click();
   await expect(group.getByRole("button", { name: "Follow up" })).toHaveAttribute("aria-pressed", "true");
   await expect(group.getByRole("button", { name: "Acknowledge" })).toHaveAttribute("aria-pressed", "false");
+  // The filled primary colour follows the choice, not the default action.
+  await expect(group.getByRole("button", { name: "Follow up" })).toHaveCSS("background-color", "rgb(185, 80, 4)");
+  await expect(group.getByRole("button", { name: "Acknowledge" })).not.toHaveCSS("background-color", "rgb(185, 80, 4)");
 
   await results.getByRole("button", { name: /^Note check 2/ }).click();
   await decideAllWithSuggestions(page, 2);
@@ -99,8 +102,11 @@ test("a decision can be changed until sign-off, then the report is read only", a
 test("a note can stand with a reason instead of being corrected", async ({ page }) => {
   await page.goto("/review?report=blood");
   await page.getByRole("list", { name: "Results" }).getByRole("button", { name: /^Note check 4: Iron improving/ }).click();
-  const stands = page.getByRole("group", { name: "Decision for Iron improving" }).getByRole("button", { name: "Note stands" });
+  const decision = page.getByRole("group", { name: "Decision for Iron improving" });
+  const stands = decision.getByRole("button", { name: "Note stands" });
   await expect(stands).toBeDisabled();
+  // A disabled primary action is not shown filled, so it does not look clickable.
+  await expect(decision.getByRole("button", { name: "Correct note" })).not.toHaveCSS("background-color", "rgb(185, 80, 4)");
   await page.getByLabel("What is right, and why").fill("Checked with the patient, iron was stopped in October.");
   await stands.click();
   await expect(page.getByRole("document", { name: "blood-panel.pdf document" }).getByRole("button", { name: /Highlight 4:.*Decided: acknowledged/ })).toBeAttached();
