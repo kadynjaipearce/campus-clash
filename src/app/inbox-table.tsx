@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { patientFor } from "./patient-fixtures";
 import { useReview } from "./review-store";
 import { byPriority, openItems } from "./triage";
+import { urgencyColor, urgencyOf, waitingLabel } from "./urgency";
 
 export function InboxTable() {
   const { decisions, signed } = useReview();
@@ -28,6 +29,7 @@ export function InboxTable() {
             <TableHead>Why it matters</TableHead>
             <TableHead>Report</TableHead>
             <TableHead>Patient</TableHead>
+            <TableHead>Urgency</TableHead>
             <TableHead>Collected</TableHead>
             <TableHead>Status</TableHead>
           </TableRow>
@@ -36,6 +38,9 @@ export function InboxTable() {
           {byPriority.map((r) => {
             const open = openItems(r, decisions).length;
             const patient = patientFor(r.id);
+            const level = urgencyOf(open, r.waiting);
+            // Once signed, the work is done, so the row shows that rather than a stale level.
+            const waiting = open === 0 ? "Ready to sign" : `${waitingLabel(r.waiting)} unsigned`;
             return (
               <TableRow key={r.id} className="relative">
                 <TableCell className="font-medium">{r.urgency}</TableCell>
@@ -43,6 +48,10 @@ export function InboxTable() {
                   <Link href={`/review?report=${r.id}`} className="flex min-h-11 items-center after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring">{r.title}</Link>
                 </TableCell>
                 <TableCell>{patient?.name ?? r.patient}</TableCell>
+                <TableCell>
+                  <span className={signed[r.id] ? "font-semibold text-muted-foreground" : "font-semibold"} style={signed[r.id] ? undefined : { color: urgencyColor[level] }}>{signed[r.id] ? "Done" : level}</span>
+                  <span className="block text-xs tabular-nums text-muted-foreground">{signed[r.id] ? "Signed off" : waiting}</span>
+                </TableCell>
                 <TableCell className="tabular-nums">{r.collected}</TableCell>
                 <TableCell className={signed[r.id] ? "text-muted-foreground" : ""}>{signed[r.id] ? "Signed off" : `${open} to review`}</TableCell>
               </TableRow>
