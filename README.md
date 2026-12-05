@@ -11,7 +11,7 @@ Next.js 16 · React 19 · Tailwind 4 · Supabase · Prisma 7 · zod env validati
 | Node 22+ | `nvm install 24` |
 | pnpm | `corepack enable` |
 | Supabase CLI | `pnpm add -g supabase`, then `supabase login` |
-| GitHub CLI | https://cli.github.com, then `gh auth login` |
+| GitHub CLI | <https://cli.github.com>, then `gh auth login` |
 | `psql` (optional) | `sudo apt install postgresql-client` |
 
 ### 2. Install and configure
@@ -83,3 +83,23 @@ This applies to every AI coding agent working in this repo (Claude Code, Codex, 
 - **Check tools** with `command -v <tool>` before relying on them, and install a missing one rather than working around it.
 - **Done means run.** Run `pnpm check` (the commit hook also runs lint, typecheck and tests, never skip it with `--no-verify`), and say "unverified" for anything you did not run.
 - **Git:** Conventional Commits (`type(scope): summary`, 72 characters max), no em or en dashes in comments, docs or commit messages. Commit and push only when asked. Never force push.
+
+## Idea
+
+### Report Handover
+
+Report handovers for medical practices.\
+Event logs:
+
+- What came in
+- what the system did
+- confidence and uncertainty flags
+- who approved it, edited, or denied it
+
+Where it suits best, in rough order \
+Medicines at transitions. Medication discrepancies are especially common at hospital admission and discharge. This is a comparison task (what the chart says versus what the next provider has), which software does well and tired humans do badly.
+
+Hospital to aged care or home. Hospital presentations peak at entry to aged care and in the first weeks after discharge, with risk highest where medication lists change and communication lags. This connects to the aged-care workforce from the ABS figures.
+Pending results and follow-up. The RACGP lists delayed follow-up of significant test results, unnecessary repeat investigations and medication errors among the risks of poor handover in general practice. A tool can keep an explicit list of open loops and who owns each one.
+Shift change. The most useful output is a "what changed since last shift" diff rather than a full summary, since part-time and casual-heavy teams see different slices of each patient.
+ED to ward. This is a high-volume transfer, and AI summaries are being tested here.
