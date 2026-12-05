@@ -38,8 +38,8 @@ test("the key popover explains highlight colours and decision marks", async ({ p
   await expect(key).toBeHidden();
   await page.getByRole("button", { name: "Key" }).click();
   await expect(key).toBeVisible();
-  await expect(key.getByRole("listitem")).toHaveText(["Lab flag", "No lab flag", "Conflicts with your note", "Acknowledged", "Follow up", "Note corrected"]);
-  await expect(key.getByRole("listitem").locator("svg")).toHaveCount(3);
+  await expect(key.getByRole("listitem")).toHaveText(["Lab flag", "No lab flag", "Conflicts with your note", "Acknowledged", "Follow up", "Note corrected", "Your note, hover to read"]);
+  await expect(key.getByRole("listitem").locator("svg")).toHaveCount(4);
   await page.keyboard.press("Escape");
   await expect(key).toBeHidden();
 });

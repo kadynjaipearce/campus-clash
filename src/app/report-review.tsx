@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize, MessageSquareText, Minimize, Minus, Plus } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -184,6 +184,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
               <li className="flex items-center gap-2"><MarkAck aria-hidden className="size-3.5" strokeWidth={3} />Acknowledged</li>
               <li className="flex items-center gap-2"><MarkFollow aria-hidden className="size-3.5" strokeWidth={3} />Follow up</li>
               <li className="flex items-center gap-2"><MarkFix aria-hidden className="size-3.5" strokeWidth={3} />Note corrected</li>
+              <li className="flex items-center gap-2"><MessageSquareText aria-hidden className="size-3.5" strokeWidth={2.5} />Your note, hover to read</li>
             </ul>
           </div>
           <Button type="button" variant="ghost" size="icon" className="size-11 transition-none" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}><Minus /></Button>
