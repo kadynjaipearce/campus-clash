@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Maximize, MessageSquareText, Minimize, Minus, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize, MessageSquareText, Minimize, Minus, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -44,6 +44,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
   const [full, setFull] = useState(false);
   const [showContext, setShowContext] = useState(false);
   const [drafts, setDrafts] = useState<Partial<Record<string, string>>>({});
+  const [navOpen, setNavOpen] = useState(true);
 
   const todo = openItems(report, decisions);
   const isSigned = Boolean(signed[report.id]);
@@ -152,25 +153,38 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
   const clamp = showContext ? "" : "line-clamp-1";
 
   return (
-    <section ref={shell} aria-labelledby="report-title" className="grid min-h-0 flex-1 bg-background lg:grid-cols-[15rem_minmax(0,1fr)_23rem]">
+    <section ref={shell} aria-labelledby="report-title" className={`grid min-h-0 flex-1 bg-background ${navOpen ? "lg:grid-cols-[15rem_minmax(0,1fr)_23rem]" : "lg:grid-cols-[3.5rem_minmax(0,1fr)_23rem]"}`}>
       <h2 id="report-title" className="sr-only">Review</h2>
 
-      <nav aria-label="Reports" className="min-w-0 overflow-auto border-b border-border p-3 lg:border-r lg:border-b-0">
-        <p className={`${label} px-1 pb-2`}>{unsigned ? `Most urgent first · ${unsigned} to sign off` : "All reports signed off"}</p>
-        <ul className="grid gap-1">
-          {byPriority.map((r) => {
-            const open = openItems(r, decisions).length;
-            return (
-              <li key={r.id}>
-                <Button type="button" variant={r.id === report.id ? "secondary" : "ghost"} aria-pressed={r.id === report.id} className={`${btn} w-full flex-col items-stretch gap-0.5 px-3 py-2 text-start`} onClick={() => openReport(r.id)}>
-                  <span className="flex justify-between gap-2"><span className="font-semibold">{r.title}</span><span className="shrink-0 text-xs font-normal tabular-nums whitespace-nowrap text-muted-foreground">{signed[r.id] ? "Signed off" : open ? `${open} to review` : "Ready to sign"}</span></span>
-                  <span className="text-xs font-normal text-muted-foreground">{patientFor(r.id)?.name ?? r.patient}</span>
-                  {signed[r.id] ? null : <span className="text-xs font-medium">{r.urgency}</span>}
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
+      <nav aria-label="Reports" className="flex min-h-0 min-w-0 flex-col border-b border-border lg:border-r lg:border-b-0">
+        <div className="flex items-center gap-2 p-2 lg:flex-col lg:items-stretch">
+          <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 transition-none" aria-expanded={navOpen} aria-controls={navOpen ? "reports-list" : undefined} aria-label={navOpen ? "Collapse reports" : "Expand reports"} onClick={() => setNavOpen((v) => !v)}>
+            {navOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
+          </Button>
+          {navOpen ? (
+            <p className={`${label} min-w-0 truncate px-1 pb-1`}>{unsigned ? `Most urgent first · ${unsigned} to sign off` : "All reports signed off"}</p>
+          ) : (
+            <span aria-hidden className="mx-auto rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium tabular-nums">{unsigned}</span>
+          )}
+        </div>
+        {navOpen ? (
+          <ul id="reports-list" aria-label="Reports list" className="grid min-h-0 flex-1 content-start gap-1 overflow-auto p-2 pt-0">
+            {byPriority.map((r) => {
+              const open = openItems(r, decisions).length;
+              return (
+                <li key={r.id}>
+                  <Button type="button" variant={r.id === report.id ? "secondary" : "ghost"} aria-pressed={r.id === report.id} className={`${btn} w-full flex-col items-stretch gap-0.5 px-3 py-2 text-start`} onClick={() => openReport(r.id)}>
+                    <span className="flex w-full justify-between gap-2">
+                      <span className="truncate font-semibold">{r.title}</span>
+                      <span className="shrink-0 text-xs font-normal tabular-nums whitespace-nowrap text-muted-foreground">{signed[r.id] ? "Signed off" : open ? `${open} to review` : "Ready to sign"}</span>
+                    </span>
+                    <span className="w-full truncate text-xs font-normal text-muted-foreground">{patientFor(r.id)?.name ?? r.patient}</span>
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
       </nav>
 
       <div className="flex h-[80dvh] min-h-0 min-w-0 flex-col lg:h-auto">
