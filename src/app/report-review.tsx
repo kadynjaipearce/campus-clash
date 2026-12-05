@@ -155,11 +155,11 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
         <p className={`${label} px-1 pb-2`}>{unsigned ? `Most urgent first · ${unsigned} to sign off` : "All reports signed off"}</p>
         <ul className="grid gap-1">
           {byPriority.map((r) => {
-            const done = itemsOf(r).length - openItems(r, decisions).length;
+            const open = openItems(r, decisions).length;
             return (
               <li key={r.id}>
                 <Button type="button" variant={r.id === report.id ? "secondary" : "ghost"} aria-pressed={r.id === report.id} className={`${btn} w-full flex-col items-stretch gap-0.5 px-3 py-2 text-start`} onClick={() => openReport(r.id)}>
-                  <span className="flex justify-between gap-2"><span className="font-semibold">{r.title}</span><span className="text-xs font-normal tabular-nums text-muted-foreground">{signed[r.id] ? "Signed off" : `${done}/${itemsOf(r).length}`}</span></span>
+                  <span className="flex justify-between gap-2"><span className="font-semibold">{r.title}</span><span className="text-xs font-normal tabular-nums text-muted-foreground">{signed[r.id] ? "Signed off" : open ? `${open} to review` : "Ready to sign"}</span></span>
                   <span className="text-xs font-normal text-muted-foreground">{patientFor(r.id)?.name ?? r.patient}</span>
                   {signed[r.id] ? null : <span className="text-xs font-medium">{r.urgency}</span>}
                 </Button>
