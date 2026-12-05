@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("a reviewer resolves only the proposed blood count match", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/inbox");
   const status = page.getByRole("status");
   const confirmMatch = page.getByRole("button", { name: "Confirm match" });
   const leaveOpen = page.getByRole("button", { name: "Leave open" });
@@ -30,7 +30,7 @@ test("a reviewer resolves only the proposed blood count match", async ({ page })
 });
 
 test("the inbox filters investigations and keeps match decisions separate", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/inbox");
   const queue = page.getByRole("list", { name: "Requests" });
   const status = page.getByRole("status");
 

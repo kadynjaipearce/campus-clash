@@ -1,9 +1,10 @@
-import { InvestigationsInbox } from "./pathology-demo";
+import { ReportReview } from "./report-review";
 
 export default function Home() {
   return (
-    <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
-      <InvestigationsInbox />
+    // shortcut: 69px is the one-row top bar height on desktop, measure it if the bar changes.
+    <main id="main" className="flex flex-col lg:h-[calc(100dvh-69px)]">
+      <ReportReview />
     </main>
   );
 }
