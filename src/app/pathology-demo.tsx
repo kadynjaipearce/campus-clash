@@ -1,89 +1,149 @@
 "use client";
 
 import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { categories, investigations, type Investigation } from "./investigation-fixtures";
 
+type Decision = "confirmed" | "left-open";
+const filters = ["All", ...categories] as const;
 const buttonClass = "h-auto min-h-11 whitespace-normal transition-none";
-const panelClass = "min-w-0 border-2 border-foreground bg-card p-4 text-card-foreground shadow-[4px_4px_0_var(--foreground)] sm:p-5";
+const requestDate = "5 December 2026";
 
-export function PathologyDemo() {
+function openTests(request: Investigation, decision?: Decision) {
+  return [
+    ...(request.candidate && decision !== "confirmed" ? [request.candidate.requested] : []),
+    ...request.missing,
+  ];
+}
+
+export function InvestigationsInbox() {
+  const [filter, setFilter] = useState<(typeof filters)[number]>("All");
+  const [selected, setSelected] = useState(investigations[0].id);
   const [previousVisit, setPreviousVisit] = useState(false);
-  const [decision, setDecision] = useState<"confirmed" | "left-open" | null>(null);
+  // shortcut: decisions reset on reload, persist them when the demo needs shared reviews.
+  const [decisions, setDecisions] = useState<Partial<Record<string, Decision>>>({});
+  const visible = investigations.filter((item) => filter === "All" || item.category === filter);
+  const request = visible.find((item) => item.id === selected) ?? visible[0];
+  const { candidate } = request;
+  const decision = decisions[request.id];
   const confirmed = decision === "confirmed";
-  const collectionDate = previousVisit ? "12 November 2026" : "5 December 2026";
+  const isPathology = request.category === "Pathology";
+  const olderReport = isPathology && previousVisit;
+  const open = openTests(request, decision);
+  const needsReview = investigations.filter((item) => item.candidate && !decisions[item.id]).length;
+  const totalOpen = investigations.reduce((total, item) => total + openTests(item, decisions[item.id]).length, 0);
+
+  function changeVisit(previous: boolean) {
+    if (previous === previousVisit) return;
+    setPreviousVisit(previous);
+    setDecisions((current) => ({ ...current, [request.id]: undefined }));
+  }
 
   return (
-    <section aria-labelledby="pathology-title" className="mt-10 grid gap-5 border-t-2 border-foreground pt-6">
+    <section aria-labelledby="inbox-title" className="grid min-w-0 gap-6">
       <div>
-        <p className="font-mono text-xs font-bold tracking-widest uppercase">Synthetic data · Simulated suggestion</p>
-        <h2 id="pathology-title" className="mt-2 text-2xl font-bold sm:text-3xl">Pathology reconciliation</h2>
-        <p className="mt-1 text-muted-foreground">Check which reports came back for the request.</p>
+        <p className="font-mono text-xs font-semibold tracking-widest text-muted-foreground uppercase">Practice workspace</p>
+        <h2 id="inbox-title" className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Investigations inbox</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Match incoming reports to orders and see which tests are still open.</p>
       </div>
 
-      <fieldset aria-label="Demo scenario" className="flex flex-wrap gap-2">
-        <Button type="button" className={buttonClass} variant={previousVisit ? "outline" : "default"} aria-pressed={!previousVisit} onClick={() => { setPreviousVisit(false); setDecision(null); }}>
-          Current visit
-        </Button>
-        <Button type="button" className={buttonClass} variant={previousVisit ? "default" : "outline"} aria-pressed={previousVisit} onClick={() => { setPreviousVisit(true); setDecision(null); }}>
-          Previous visit
-        </Button>
-      </fieldset>
+      <dl className="grid grid-cols-3 gap-2 sm:gap-4">
+        {[["Requests", investigations.length], ["Need review", needsReview], ["Open tests", totalOpen]].map(([label, count]) => (
+          <Card key={label} size="sm" className="gap-1 px-2 sm:px-4">
+            <dt className="text-xs text-muted-foreground sm:text-sm">{label}</dt>
+            <dd className="text-xl font-semibold tabular-nums sm:text-2xl">{count}</dd>
+          </Card>
+        ))}
+      </dl>
 
-      <output className="border-l-4 border-primary bg-muted px-3 py-2 font-semibold">
-        {confirmed ? "1 test still open: HbA1c" : "2 tests still open: Full blood count and HbA1c"}
-      </output>
+      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,3fr)]">
+        <Card className="min-w-0">
+          <CardHeader><h3 className="text-base font-semibold">Request queue</h3></CardHeader>
+          <CardContent className="grid gap-4">
+            <fieldset aria-label="Filter requests by category" className="flex min-w-0 flex-wrap gap-1.5">
+              {filters.map((item) => (
+                <Button key={item} type="button" variant={filter === item ? "default" : "outline"} aria-pressed={filter === item} className={buttonClass} onClick={() => setFilter(item)}>{item}</Button>
+              ))}
+            </fieldset>
+            <ul aria-label="Requests" className="grid gap-2">
+              {visible.map((item) => {
+                const count = openTests(item, decisions[item.id]).length;
+                const awaitingReview = item.candidate && !decisions[item.id];
+                return (
+                  <li key={item.id}>
+                    <Button type="button" variant={item.id === request.id ? "secondary" : "ghost"} aria-pressed={item.id === request.id} className={`${buttonClass} w-full flex-col items-start gap-1 px-3 py-2 text-start`} onClick={() => setSelected(item.id)}>
+                      <span className="font-semibold">{item.title}</span>
+                      <span className="text-xs text-muted-foreground">{item.id} · {awaitingReview ? "Needs review" : count ? `${count} open` : "Reports matched"}</span>
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
 
-      <div className="grid items-start gap-5 md:grid-cols-2">
-        <section aria-labelledby="request-title" className={panelClass}>
-          <h3 id="request-title" className="text-lg font-bold">Original request</h3>
-          <p className="mt-1 font-mono text-sm">DEMO-101 · 5 December 2026</p>
-          <p className="mt-1 text-sm text-muted-foreground">Synthetic patient P-01</p>
-          <ul className="mt-4 divide-y divide-border border-y border-border">
-            <li className="py-3">
-              <p className="font-semibold">Ferritin</p>
-              <p className="text-sm text-muted-foreground">Matched by test name and order number.</p>
-            </li>
-            <li className="py-3">
-              <p className="font-semibold">Full blood count</p>
-              <p className="text-sm text-muted-foreground">
-                {confirmed ? "Received for this request. Reviewer confirmed the match." : decision === "left-open" ? "Left open by reviewer." : "Awaiting reviewer decision."}
-              </p>
-            </li>
-            <li className="py-3">
-              <p className="font-semibold">HbA1c</p>
-              <p className="text-sm text-muted-foreground">No matching report in the documents provided.</p>
-            </li>
-          </ul>
-        </section>
+        <Card className="min-w-0">
+          <CardHeader className="gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="outline">{request.category}</Badge>
+              <span className="font-mono text-xs text-muted-foreground">{request.id} · Synthetic patient {request.patient}</span>
+            </div>
+            <h3 className="text-xl font-semibold">{request.title}</h3>
+            <output className="block rounded-md border border-border bg-muted px-3 py-2 font-semibold">
+              {open.length ? `${open.length} ${open.length === 1 ? "test" : "tests"} still open: ${open.join(" and ")}` : "All requested reports matched"}
+            </output>
+          </CardHeader>
+          <CardContent className="grid min-w-0 items-start gap-5 md:grid-cols-2">
+            <section aria-labelledby="request-title" className="min-w-0">
+              <h4 id="request-title" className="text-base font-semibold">Original request</h4>
+              <p className="mt-1 text-muted-foreground">Ordered: {requestDate}</p>
+              <ul className="mt-3 divide-y divide-border border-y border-border">
+                {request.exact.map((test) => (
+                  <li key={test} className="py-3"><p className="font-semibold">{test}</p><p className="text-muted-foreground">Matched by test name and order number.</p></li>
+                ))}
+                {candidate ? (
+                  <li className="py-3">
+                    <p className="font-semibold">{candidate.requested}</p>
+                    <p className="text-muted-foreground">{confirmed ? "Received for this request. Reviewer confirmed the match." : decision === "left-open" ? "Left open by reviewer." : "Awaiting reviewer decision."}</p>
+                  </li>
+                ) : null}
+                {request.missing.map((test) => (
+                  <li key={test} className="py-3"><p className="font-semibold">{test}</p><p className="text-muted-foreground">No matching report in the documents provided.</p></li>
+                ))}
+              </ul>
+            </section>
 
-        <section aria-labelledby="reports-title" className={panelClass}>
-          <h3 id="reports-title" className="text-lg font-bold">Incoming report excerpts</h3>
-          <p className="mt-1 text-sm text-muted-foreground">Both reports list synthetic patient P-01.</p>
-          <blockquote className="mt-4 border border-border bg-muted p-3 font-mono text-sm">
-            <p className="font-bold">Test: Ferritin</p>
-            <p>Collected: 5 December 2026</p>
-            <p>Order: DEMO-101</p>
-          </blockquote>
-          <blockquote className="mt-3 border border-border bg-muted p-3 font-mono text-sm">
-            <p className="font-bold">Test: Complete blood count</p>
-            <p>Collected: {collectionDate}</p>
-            <p>Order: Not provided</p>
-          </blockquote>
-          <p className="mt-4 text-sm">
-            <strong>Possible match: Full blood count.</strong>{" "}
-            {previousVisit ? "The report predates this request. It cannot be matched in this demo." : "The report uses a different name and does not include an order number. Compare the dates before confirming."}
-          </p>
-          <fieldset aria-label="Blood count match decision" className="mt-3 flex flex-wrap gap-2">
-            <Button type="button" className={buttonClass} aria-pressed={confirmed} disabled={previousVisit} onClick={() => setDecision("confirmed")}>
-              Confirm match
-            </Button>
-            <Button type="button" className={buttonClass} variant="outline" aria-pressed={decision === "left-open"} onClick={() => setDecision("left-open")}>
-              Leave open
-            </Button>
-          </fieldset>
-        </section>
+            <section aria-labelledby="reports-title" className="grid min-w-0 gap-3">
+              <h4 id="reports-title" className="text-base font-semibold">Incoming report excerpts</h4>
+              {isPathology ? (
+                <fieldset aria-label="Demo scenario" className="flex min-w-0 flex-wrap gap-2">
+                  <Button type="button" className={buttonClass} variant={previousVisit ? "outline" : "default"} aria-pressed={!previousVisit} onClick={() => changeVisit(false)}>Current visit</Button>
+                  <Button type="button" className={buttonClass} variant={previousVisit ? "default" : "outline"} aria-pressed={previousVisit} onClick={() => changeVisit(true)}>Previous visit</Button>
+                </fieldset>
+              ) : null}
+              {request.exact.map((test) => (
+                <blockquote key={test} className="rounded-md border border-border bg-muted p-3 font-mono text-sm">
+                  <p className="font-bold">Test: {test}</p><p>Collected: {requestDate}</p><p>Order: {request.id}</p>
+                </blockquote>
+              ))}
+              {candidate ? (
+                <>
+                  <blockquote className="rounded-md border border-border bg-muted p-3 font-mono text-sm">
+                    <p className="font-bold">Test: {candidate.reported}</p><p>Collected: {olderReport ? "12 November 2026" : requestDate}</p><p>Order: Not provided</p>
+                  </blockquote>
+                  <p><strong>Possible match: {candidate.requested}.</strong>{" "}{olderReport ? "The report predates this request. It cannot be matched in this demo." : "The report uses a different name and omits the order number. Compare the dates before confirming."}</p>
+                  <fieldset aria-label="Report match decision" className="flex min-w-0 flex-wrap gap-2">
+                    <Button type="button" className={buttonClass} aria-pressed={confirmed} disabled={olderReport} onClick={() => setDecisions((current) => ({ ...current, [request.id]: "confirmed" }))}>Confirm match</Button>
+                    <Button type="button" className={buttonClass} variant="outline" aria-pressed={decision === "left-open"} onClick={() => setDecisions((current) => ({ ...current, [request.id]: "left-open" }))}>Leave open</Button>
+                  </fieldset>
+                </>
+              ) : request.exact.length ? null : <p className="text-muted-foreground">No reports attached to this demo request.</p>}
+            </section>
+          </CardContent>
+        </Card>
       </div>
-
       <p className="text-sm text-muted-foreground">Matching records receipt only. The demo does not interpret results or mark them clinically reviewed.</p>
     </section>
   );

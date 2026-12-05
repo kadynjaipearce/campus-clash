@@ -28,3 +28,33 @@ test("a reviewer resolves only the proposed blood count match", async ({ page })
   await expect(page.getByText("Awaiting reviewer decision.")).toBeVisible();
   await expect(confirmMatch).toBeEnabled();
 });
+
+test("the inbox filters investigations and keeps match decisions separate", async ({ page }) => {
+  await page.goto("/");
+  const queue = page.getByRole("list", { name: "Requests" });
+  const status = page.getByRole("status");
+
+  await expect(queue.getByRole("button")).toHaveCount(5);
+  await page.getByRole("button", { name: "Imaging", exact: true }).click();
+  await expect(queue.getByRole("button")).toHaveCount(2);
+  await expect(page.getByText("Test: Chest radiograph")).toBeVisible();
+  await page.getByRole("button", { name: "Confirm match" }).click();
+  await expect(status).toHaveText("All requested reports matched");
+  await expect(queue.getByRole("button", { name: /Chest X-ray.*Reports matched/ })).toBeVisible();
+
+  await queue.getByRole("button", { name: /Abdominal ultrasound/ }).click();
+  await expect(status).toHaveText("1 test still open: Abdominal ultrasound");
+  await expect(page.getByText("No reports attached to this demo request.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Diagnostics", exact: true }).click();
+  await expect(queue.getByRole("button")).toHaveCount(2);
+  await expect(status).toHaveText("1 test still open: 12-lead ECG");
+  await expect(page.getByText("Test: 12-lead electrocardiogram")).toBeVisible();
+  await queue.getByRole("button", { name: /Spirometry/ }).click();
+  await expect(status).toHaveText("All requested reports matched");
+  await expect(page.getByRole("button", { name: "Confirm match" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Imaging", exact: true }).click();
+  await queue.getByRole("button", { name: /Chest X-ray/ }).click();
+  await expect(page.getByText("Received for this request. Reviewer confirmed the match.")).toBeVisible();
+});
