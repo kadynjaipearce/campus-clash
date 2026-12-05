@@ -10,7 +10,7 @@ test("patients page lists patients with reports pending a check", async ({ page 
   await expect(page.getByText("Aisha Rahman")).toBeVisible();
   await expect(page.getByText("Ruth Adeyemi")).toBeVisible();
   await expect(page.getByText("Daniel Cho")).toHaveCount(0);
-  await expect(page.getByText("1 to check")).toHaveCount(6);
+  await expect(page.getByText("1 report to review", { exact: true })).toHaveCount(6);
 
   await page.getByRole("link", { name: "Wound culture" }).click();
   await expect(page).toHaveURL("/review?report=wound");

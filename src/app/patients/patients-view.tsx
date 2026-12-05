@@ -23,7 +23,7 @@ export function PatientsView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="patients-title" className="text-2xl font-semibold tracking-tight">Patients</h2>
-          <p className="text-sm text-muted-foreground">{visible.length} {visible.length === 1 ? "patient" : "patients"} shown · reports waiting to be checked first</p>
+          <p className="text-sm text-muted-foreground">{visible.length} {visible.length === 1 ? "patient" : "patients"} shown · reports to review first</p>
         </div>
         <fieldset aria-label="Patient filter" className="flex gap-1">
           {filters.map((item) => (
@@ -54,7 +54,7 @@ export function PatientsView() {
                     <Link key={id} href={`/review?report=${id}`} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{reports.find((r) => r.id === id)?.title}</Link>
                   )) : <span className="text-muted-foreground">None</span>}
                 </TableCell>
-                <TableCell className={pending.length ? "" : "text-muted-foreground"}>{pending.length ? `${pending.length} to check` : "Up to date"}</TableCell>
+                <TableCell className={pending.length ? "" : "text-muted-foreground"}>{pending.length ? `${pending.length} ${pending.length === 1 ? "report" : "reports"} to review` : "Up to date"}</TableCell>
               </TableRow>
             );
           })}
