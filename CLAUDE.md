@@ -45,10 +45,10 @@ Campus Clash. Stack: Next.js 16, React 19, Tailwind 4, Supabase (Postgres, `@sup
 
 ## Design
 
-- Base is white. Use orange (`#E87304`) as the brand and primary color and ink (`#1D1A17`) for text on orange and outlines. Keep colors in CSS variables in `src/app/globals.css` and use the existing `.dark` theme.
+- Keep the dashboard light with a white background and black text. Use brand orange (`#E87304`) for accents and darker orange (`#B95004`) with white text for primary buttons. Keep colors in CSS variables in `src/app/globals.css`.
 - Keep the participant pack fonts: IBM Plex Mono for outlined display titles and Tomorrow for short uppercase labels. Keep body text sentence case.
 - Do not copy the pack's button, panel or hard-shadow styling (`docs/participant-pack.css` is reference only). Use the shadcn/ui components as they are, themed by the tokens.
-- Keep small text on contrasting backgrounds, never white on orange. Check reflow at 320px, keep keyboard focus visible, and honor reduced motion.
+- Use white text on the darker primary orange only. Check reflow at 320px, keep keyboard focus visible, and honor reduced motion.
 
 ## Git
 

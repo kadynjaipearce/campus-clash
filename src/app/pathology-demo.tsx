@@ -42,7 +42,16 @@ export function InvestigationsInbox() {
   }
 
   return (
-    <section aria-labelledby="inbox-title" className="grid min-w-0 gap-6">
+    <section aria-labelledby="inbox-title" className="grid min-w-0 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+      <nav aria-label="Investigation categories" className="border-b border-border pb-4 lg:border-r lg:border-b-0 lg:pr-4">
+        <p className="mb-2 text-xs font-semibold tracking-wide uppercase">Workspace</p>
+        <div className="flex flex-wrap gap-1 lg:grid">
+          {filters.map((item) => (
+            <Button key={item} type="button" variant={filter === item ? "default" : "ghost"} aria-pressed={filter === item} className={`${buttonClass} justify-start px-3`} onClick={() => setFilter(item)}>{item}</Button>
+          ))}
+        </div>
+      </nav>
+      <div className="grid min-w-0 gap-6">
       <div>
         <p className="font-mono text-xs font-semibold tracking-widest text-muted-foreground uppercase">Practice workspace</p>
         <h2 id="inbox-title" className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Investigations inbox</h2>
@@ -62,11 +71,6 @@ export function InvestigationsInbox() {
         <Card className="min-w-0">
           <CardHeader><h3 className="text-base font-semibold">Request queue</h3></CardHeader>
           <CardContent className="grid gap-4">
-            <fieldset aria-label="Filter requests by category" className="flex min-w-0 flex-wrap gap-1.5">
-              {filters.map((item) => (
-                <Button key={item} type="button" variant={filter === item ? "default" : "outline"} aria-pressed={filter === item} className={buttonClass} onClick={() => setFilter(item)}>{item}</Button>
-              ))}
-            </fieldset>
             <ul aria-label="Requests" className="grid gap-2">
               {visible.map((item) => {
                 const count = openTests(item, decisions[item.id]).length;
@@ -145,6 +149,7 @@ export function InvestigationsInbox() {
         </Card>
       </div>
       <p className="text-sm text-muted-foreground">Matching records receipt only. The demo does not interpret results or mark them clinically reviewed.</p>
+      </div>
     </section>
   );
 }
