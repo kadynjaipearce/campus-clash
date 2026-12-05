@@ -123,3 +123,12 @@ test("signing off updates the inbox, the patients page and where review starts",
   await page.getByRole("button", { name: "All patients" }).click();
   await expect(page.getByRole("row", { name: /Ruth Adeyemi.*Up to date/ })).toBeVisible();
 });
+
+test("at 1280x720 the context toggle is in view and the note line shows the conflicting claim", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/review?report=blood");
+  await expect(page.getByRole("button", { name: "Show full context" })).toBeInViewport();
+  await expect(page.getByText(/^Your note: Iron deficiency improving/)).toBeVisible();
+  await page.getByRole("button", { name: "Show full context" }).click();
+  await expect(page.getByText(/^Your note: Tired for three months\./)).toBeVisible();
+});

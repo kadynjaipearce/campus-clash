@@ -159,7 +159,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
             return (
               <li key={r.id}>
                 <Button type="button" variant={r.id === report.id ? "secondary" : "ghost"} aria-pressed={r.id === report.id} className={`${btn} w-full flex-col items-stretch gap-0.5 px-3 py-2 text-start`} onClick={() => openReport(r.id)}>
-                  <span className="flex justify-between gap-2"><span className="font-semibold">{r.title}</span><span className="text-xs font-normal tabular-nums text-muted-foreground">{signed[r.id] ? "Signed off" : open ? `${open} to review` : "Ready to sign"}</span></span>
+                  <span className="flex justify-between gap-2"><span className="font-semibold">{r.title}</span><span className="shrink-0 text-xs font-normal tabular-nums whitespace-nowrap text-muted-foreground">{signed[r.id] ? "Signed off" : open ? `${open} to review` : "Ready to sign"}</span></span>
                   <span className="text-xs font-normal text-muted-foreground">{patientFor(r.id)?.name ?? r.patient}</span>
                   {signed[r.id] ? null : <span className="text-xs font-medium">{r.urgency}</span>}
                 </Button>
@@ -240,7 +240,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
             <p className={clamp}><span className="font-medium">Ordered for: </span>{report.whyOrdered}</p>
             <p className={clamp}><span className="font-medium">Last visit, {report.previousVisit.date}: </span>{report.previousVisit.summary}</p>
             {noteSentences[0] ? (
-              <p className={clamp}><span className="font-medium">Your note: </span>{noteSentences.map((s, i) => claims.has(s) ? <mark key={i} className="rounded-sm px-0.5 text-foreground" style={{ background: tint("note", s === active.claim ? 30 : 14) }}>{s} </mark> : `${s} `)}</p>
+              <p className={clamp}><span className="font-medium">Your note: </span>{(showContext || !noteSentences.some((s) => claims.has(s)) ? noteSentences : noteSentences.filter((s) => claims.has(s))).map((s, i) => claims.has(s) ? <mark key={i} className="rounded-sm px-0.5 text-foreground" style={{ background: tint("note", s === active.claim ? 30 : 14) }}>{s} </mark> : `${s} `)}</p>
             ) : null}
             <button type="button" aria-expanded={showContext} onClick={() => setShowContext((v) => !v)} className="min-h-11 justify-self-start text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{showContext ? "Show less" : "Show full context"}</button>
           </div>
@@ -260,10 +260,10 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
             {/* TODO(llm): replace the fixture suggestion with reasoning from the model. */}
             {active.suggestion && draft !== active.suggestion ? (
               <button type="button" aria-keyshortcuts="U" onClick={useSuggestion} className="flex min-h-11 items-start gap-2 rounded-md border border-dashed border-border p-2 text-start text-sm text-muted-foreground hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                <span className="line-clamp-2 flex-1"><span className="font-medium text-foreground">Use suggestion: </span>{active.suggestion}</span><Kbd>U</Kbd>
+                <span className="line-clamp-1 flex-1"><span className="font-medium text-foreground">Use suggestion: </span>{active.suggestion}</span><Kbd>U</Kbd>
               </button>
             ) : null}
-            <Textarea id="reasoning" rows={2} value={draft} onChange={(e) => setDrafts((d) => ({ ...d, [activeKey]: e.target.value }))} placeholder={isNote ? "The correction, or why the note stands" : active.flag ? "Why you made this call" : "Add a note if needed"} className="max-h-32" />
+            <Textarea id="reasoning" value={draft} onChange={(e) => setDrafts((d) => ({ ...d, [activeKey]: e.target.value }))} placeholder={isNote ? "The correction, or why the note stands" : active.flag ? "Why you made this call" : "Add a note if needed"} className="min-h-11 max-h-32" />
             <fieldset aria-label={`Decision for ${active.name}`} className={`grid gap-2 ${needsReasoning(active) ? "grid-cols-2" : ""}`}>
               {isNote ? <>{pick("corrected", true)}{pick("acknowledged", false)}</> : <>{pick("acknowledged", true)}{active.flag ? pick("follow-up", false) : null}</>}
             </fieldset>
