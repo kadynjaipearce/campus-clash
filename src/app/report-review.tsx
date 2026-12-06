@@ -279,7 +279,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
             {/* TODO(llm): replace the fixture suggestion with reasoning from the model. */}
             {active.suggestion && draft !== active.suggestion ? (
               <button type="button" aria-keyshortcuts="U" onClick={useSuggestion} className="flex min-h-11 items-start gap-2 rounded-md border border-dashed border-border p-2 text-start text-sm text-muted-foreground hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                <span className="line-clamp-1 flex-1"><span className="font-medium text-foreground">Use suggestion: </span>{active.suggestion}</span><Kbd>U</Kbd>
+                <span className="line-clamp-3 flex-1"><span className="font-medium text-foreground">Use suggestion: </span>{active.suggestion}</span><Kbd>U</Kbd>
               </button>
             ) : null}
             <Textarea id="reasoning" value={draft} onChange={(e) => setDrafts((d) => ({ ...d, [activeKey]: e.target.value }))} placeholder={isNote ? "The correction, or why the note stands" : active.flag ? "Why you made this call" : "Add a note if needed"} className="min-h-11 max-h-32" />

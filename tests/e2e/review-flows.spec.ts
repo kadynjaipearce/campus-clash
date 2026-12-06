@@ -100,6 +100,17 @@ test("a decision can be changed until sign-off, then the report is read only", a
   await expect(page.getByText("Marked for follow-up", { exact: true })).toBeVisible();
 });
 
+test("the suggestion box shows the whole generated suggestion", async ({ page }) => {
+  await page.goto("/review?report=sti");
+  const box = page.getByRole("button", { name: /^Use suggestion/ });
+  const shown = box.locator("span").first();
+  await expect(shown).toContainText("Positive chlamydia on a routine screen. Contact the patient to arrange treatment and partner notification.");
+  // Three lines fit in the box, and nothing of the text is cut out of the layout.
+  await expect(shown).toHaveCSS("-webkit-line-clamp", "3");
+  const [lineHeight, height] = await Promise.all([shown.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight)), shown.evaluate((el) => el.clientHeight)]);
+  expect(height).toBeLessThanOrEqual(lineHeight * 3 + 1);
+});
+
 test("a note can stand with a reason instead of being corrected", async ({ page }) => {
   await page.goto("/review?report=blood");
   await page.getByRole("list", { name: "Results" }).getByRole("button", { name: /^Note check 4: Iron improving/ }).click();
