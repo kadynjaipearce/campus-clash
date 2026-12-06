@@ -81,12 +81,12 @@ test("a decision can be changed until sign-off, then the report is read only", a
   const results = page.getByRole("list", { name: "Results" });
   await results.getByRole("button", { name: /^Result 1: Diagnosis/ }).click();
   await expect(group.getByRole("button", { name: "Acknowledge" })).toHaveAttribute("aria-pressed", "true");
-  await group.getByRole("button", { name: "Follow up" }).click();
+  await group.getByRole("button", { name: "Note as Incorrectly Flagged" }).click();
   await results.getByRole("button", { name: /^Result 1: Diagnosis/ }).click();
-  await expect(group.getByRole("button", { name: "Follow up" })).toHaveAttribute("aria-pressed", "true");
+  await expect(group.getByRole("button", { name: "Note as Incorrectly Flagged" })).toHaveAttribute("aria-pressed", "true");
   await expect(group.getByRole("button", { name: "Acknowledge" })).toHaveAttribute("aria-pressed", "false");
   // The filled primary colour follows the choice, not the default action.
-  await expect(group.getByRole("button", { name: "Follow up" })).toHaveCSS("background-color", "rgb(185, 80, 4)");
+  await expect(group.getByRole("button", { name: "Note as Incorrectly Flagged" })).toHaveCSS("background-color", "rgb(185, 80, 4)");
   await expect(group.getByRole("button", { name: "Acknowledge" })).not.toHaveCSS("background-color", "rgb(185, 80, 4)");
 
   await results.getByRole("button", { name: /^Note check 2/ }).click();
@@ -98,6 +98,17 @@ test("a decision can be changed until sign-off, then the report is read only", a
   await expect(page.getByRole("group", { name: /^Decision for/ })).toHaveCount(0);
   await expect(page.getByLabel(/reasoning|What is right/)).toHaveCount(0);
   await expect(page.getByText("Marked for follow-up", { exact: true })).toBeVisible();
+});
+
+test("the suggestion box shows the whole generated suggestion", async ({ page }) => {
+  await page.goto("/review?report=sti");
+  const box = page.getByRole("button", { name: /^Use suggestion/ });
+  const shown = box.locator("span").first();
+  await expect(shown).toContainText("Positive chlamydia on a routine screen. Contact the patient to arrange treatment and partner notification.");
+  // Three lines fit in the box, and nothing of the text is cut out of the layout.
+  await expect(shown).toHaveCSS("-webkit-line-clamp", "3");
+  const [lineHeight, height] = await Promise.all([shown.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight)), shown.evaluate((el) => el.clientHeight)]);
+  expect(height).toBeLessThanOrEqual(lineHeight * 3 + 1);
 });
 
 test("a note can stand with a reason instead of being corrected", async ({ page }) => {

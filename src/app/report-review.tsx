@@ -153,11 +153,11 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
 
   const choices: Record<Decision, { text: string; key: string }> = {
     acknowledged: { text: isNote ? "Note stands" : "Acknowledge", key: "A" },
-    "follow-up": { text: "Follow up", key: "F" },
+    "follow-up": { text: "Note as Incorrectly Flagged", key: "F" },
     corrected: { text: "Correct note", key: "C" },
   };
   const pick = (choice: Decision, primary: boolean) => (
-    <Button type="button" className={`${btn} h-12 justify-between text-base`} variant={(current ? current.choice === choice : primary && !needsNote) ? "default" : "outline"} aria-pressed={current?.choice === choice} aria-keyshortcuts={choices[choice].key} disabled={needsNote} onClick={() => decide(choice)}>
+    <Button type="button" className={`${btn} h-12 justify-between text-xs`} variant={(current ? current.choice === choice : primary && !needsNote) ? "default" : "outline"} aria-pressed={current?.choice === choice} aria-keyshortcuts={choices[choice].key} disabled={needsNote} onClick={() => decide(choice)}>
       {choices[choice].text}<Kbd>{choices[choice].key}</Kbd>
     </Button>
   );
@@ -289,7 +289,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
             <Label htmlFor="reasoning">{isNote ? "What is right, and why" : "Your reasoning"}{needsReasoning(active) ? "" : " (optional)"}</Label>
             {suggestion && draft !== suggestion ? (
               <button type="button" aria-keyshortcuts="U" onClick={useSuggestion} className="flex min-h-11 items-start gap-2 rounded-md border border-dashed border-border p-2 text-start text-sm text-muted-foreground hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                <span className="line-clamp-1 flex-1"><span className="font-medium text-foreground">Use suggestion: </span>{suggestion}</span><Kbd>U</Kbd>
+                <span className="line-clamp-3 flex-1"><span className="font-medium text-foreground">Use suggestion: </span>{suggestion}</span><Kbd>U</Kbd>
               </button>
             ) : null}
             <Textarea id="reasoning" value={draft} onChange={(e) => setDrafts((d) => ({ ...d, [activeKey]: e.target.value }))} placeholder={isNote ? "The correction, or why the note stands" : active.flag ? "Why you made this call" : "Add a note if needed"} className="min-h-11 max-h-32" />
