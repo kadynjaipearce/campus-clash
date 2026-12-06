@@ -113,8 +113,8 @@ function cue(clip: Clip, word: string, at: number, nth = 0) {
 }
 const frames = (clip: Clip) => Math.ceil(clip.seconds * FPS);
 // Each scene starts its line after VO_IN frames and ends VO_OUT frames after the line, so there are no silent stretches.
-const VO_IN = 3;
-const VO_OUT = 6;
+const VO_IN = 1;
+const VO_OUT = 1;
 
 function Voice({ clip, at }: { clip: Clip; at: number }) {
   return (
@@ -478,15 +478,15 @@ function Scan({ len }: { len: number }) {
 // ---------- 6. The decision, as a simplified version of the review screen ----------
 
 // The decision timeline, keyed to the words: kidney line first, then "For each one...".
-const EACH_AT = VO_IN + frames(vo.kidney) + 3;
+const EACH_AT = VO_IN + frames(vo.kidney) + 1;
 const T = {
   why: cue(vo.each, "explains", EACH_AT),
   draft: cue(vo.each, "drafts", EACH_AT),
   edit: cue(vo.each, "edits", EACH_AT),
   call: cue(vo.each, "makes", EACH_AT),
 };
-const D2 = T.call + 14, D3 = T.call + 22, D4 = T.call + 28, SIGN = T.call + 40;
-const DECIDE_LEN = EACH_AT + frames(vo.each) + VO_OUT + 22;
+const D2 = T.call + 9, D3 = T.call + 14, D4 = T.call + 19, SIGN = T.call + 25;
+const DECIDE_LEN = Math.max(EACH_AT + frames(vo.each) + VO_OUT, SIGN + 6);
 
 type Result = { name: string; sub: string; value: string; unit: string; flag: string; bad: boolean; why?: string; draft?: readonly [string, string]; edit?: string; active: number; typeAt?: readonly [number, number]; decided: number };
 const results: readonly Result[] = [
@@ -583,7 +583,7 @@ function Decide({ len }: { len: number }) {
           </div>
         </div>
       </AbsoluteFill>
-      <Pointer f={f} keys={[[T.draft - 10, 1500, 900], [T.edit - 6, 1400, 556], [T.edit + 16, 1400, 556], [T.call - 2, 1180, 676], [D4 + 2, 1180, 676], [SIGN - 4, 1370, 788], [len, 1370, 788]]} clicks={[T.call, D2, D3, D4, SIGN]} />
+      <Pointer f={f} keys={[[T.draft - 10, 1500, 900], [T.edit - 6, 1400, 556], [T.edit + 16, 1400, 556], [T.call - 2, 1180, 676], [D4 + 1, 1180, 676], [SIGN - 3, 1370, 788], [len, 1370, 788]]} clicks={[T.call, D2, D3, D4, SIGN]} />
       <Voice clip={vo.kidney} at={VO_IN} />
       <Voice clip={vo.each} at={EACH_AT} />
     </Backdrop>
