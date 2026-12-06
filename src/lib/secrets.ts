@@ -11,14 +11,23 @@ const schema = z.object({
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
 });
 
-const parsed = schema.safeParse(process.env);
+// Optional AI settings, checked on their own so pages that never touch the database run without it.
+const aiSchema = z.object({
+  // Empty means off: suggestions fall back to the fixture text.
+  OPENROUTER_API_KEY: z.string().optional().transform((v) => v || undefined),
+});
 
-if (!parsed.success) {
-  const errors = parsed.error.flatten().fieldErrors;
-  const lines = Object.entries(errors)
-    .map(([key, msgs]) => `  ${key}: ${msgs?.join(", ")}`)
+function parse<T extends z.ZodType>(s: T): z.infer<T> {
+  const parsed = s.safeParse(process.env);
+  if (parsed.success) return parsed.data;
+  const lines = Object.entries(z.flattenError(parsed.error).fieldErrors)
+    .map(([key, msgs]) => `  ${key}: ${(msgs as string[] | undefined)?.join(", ")}`)
     .join("\n");
   throw new Error(`Invalid environment variables:\n${lines}`);
 }
 
-export const env = parsed.data;
+let server: z.infer<typeof schema> | undefined;
+// Database and Supabase settings, validated the first time code that needs them runs.
+export const serverEnv = () => (server ??= parse(schema));
+
+export const ai = parse(aiSchema);

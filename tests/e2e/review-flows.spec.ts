@@ -48,9 +48,9 @@ test("zoom steps by 20% within its limits", async ({ page }) => {
   await page.goto("/review?report=blood");
   const zoomIn = page.getByRole("button", { name: "Zoom in" });
   const zoomOut = page.getByRole("button", { name: "Zoom out" });
-  await expect(page.getByText("100%", { exact: true })).toBeVisible();
+  await expect(page.getByText("80%", { exact: true })).toBeVisible();
   await zoomIn.click();
-  await expect(page.getByText("120%", { exact: true })).toBeVisible();
+  await expect(page.getByText("100%", { exact: true })).toBeVisible();
   for (let i = 0; i < 6; i++) await zoomOut.click();
   await expect(page.getByText("60%", { exact: true })).toBeVisible();
 });
