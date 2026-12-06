@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { patients } from "@/app/patient-fixtures";
 import { reports } from "@/app/report-fixtures";
@@ -13,11 +14,14 @@ const filters = ["Pending", "All patients"] as const;
 export function PatientsView() {
   const { signed } = useReview();
   const [filter, setFilter] = useState<(typeof filters)[number]>("Pending");
+  const [query, setQuery] = useState("");
   const pendingOf = (reportIds: readonly string[]) => reportIds.filter((id) => !signed[id]);
   // A row opens the first report still to review, or the patient's first report when all are done.
   const firstReportOf = (reportIds: readonly string[]) => pendingOf(reportIds)[0] ?? reportIds[0];
+  const search = query.trim().toLowerCase();
   const visible = patients
     .filter((p) => filter === "All patients" || pendingOf(p.reportIds).length > 0)
+    .filter((p) => !search || p.name.toLowerCase().includes(search) || p.id.toLowerCase().includes(search))
     .toSorted((a, b) => pendingOf(b.reportIds).length - pendingOf(a.reportIds).length);
 
   return (
@@ -27,11 +31,15 @@ export function PatientsView() {
           <h2 id="patients-title" className="text-2xl font-semibold tracking-tight">Patients</h2>
           <p className="text-sm text-muted-foreground">{visible.length} {visible.length === 1 ? "patient" : "patients"} shown · reports to review first</p>
         </div>
-        <fieldset aria-label="Patient filter" className="flex gap-1">
-          {filters.map((item) => (
-            <Button key={item} type="button" variant={filter === item ? "secondary" : "ghost"} aria-pressed={filter === item} className="h-11 transition-none" onClick={() => setFilter(item)}>{item}</Button>
-          ))}
-        </fieldset>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor="patient-search">Search patients</label>
+          <Input id="patient-search" type="search" placeholder="Search by name or ID" value={query} onChange={(e) => setQuery(e.target.value)} className="h-11 w-56 max-w-full" />
+          <fieldset aria-label="Patient filter" className="flex gap-1">
+            {filters.map((item) => (
+              <Button key={item} type="button" variant={filter === item ? "secondary" : "ghost"} aria-pressed={filter === item} className="h-11 transition-none" onClick={() => setFilter(item)}>{item}</Button>
+            ))}
+          </fieldset>
+        </div>
       </div>
 
       <Table aria-label="Patients" className="mt-5">
@@ -43,7 +51,11 @@ export function PatientsView() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {visible.map((p) => {
+          {visible.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={3} className="text-muted-foreground">No patients match &ldquo;{query.trim()}&rdquo;.</TableCell>
+            </TableRow>
+          ) : visible.map((p) => {
             const pending = pendingOf(p.reportIds);
             const first = firstReportOf(p.reportIds);
             return (
