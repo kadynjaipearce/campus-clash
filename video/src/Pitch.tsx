@@ -99,9 +99,9 @@ function Captions({ clip, at }: { clip: Clip; at: number }) {
   );
 }
 
-// One slice of the single narration take, so the voice stays the same across scenes.
+// One line of the single narration take, in its own file, stopped at its own length so lines never overlap.
 const Sound = ({ clip, at }: { clip: Clip; at: number }) => (
-  <Sequence from={at} layout="none"><Audio src={staticFile(clip.file)} trimBefore={Math.round(clip.from * FPS)} trimAfter={Math.round((clip.from + clip.seconds + 0.04) * FPS)} /></Sequence>
+  <Sequence from={at} durationInFrames={Math.ceil((clip.seconds + 0.1) * FPS)} layout="none"><Audio src={staticFile(clip.file)} /></Sequence>
 );
 
 function Voice({ clip, at }: { clip: Clip; at: number }) {
