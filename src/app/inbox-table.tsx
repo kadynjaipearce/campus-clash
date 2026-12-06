@@ -62,8 +62,9 @@ export function InboxTable() {
         <Link href={next ? `/review?report=${next.id}` : "/review"} className={buttonVariants({ className: "h-11 px-4" })}>{next ? "Start review" : "Open review"}</Link>
       </div>
 
-      <Table aria-label="Incoming reports" className="mt-5">
-        <TableHeader>
+      <div className="mt-5 overflow-hidden rounded-xl border bg-card shadow-xs">
+      <Table aria-label="Incoming reports" className="[&_td:first-child]:pl-4 [&_th:first-child]:pl-4">
+        <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead>Why it matters</TableHead>
             <TableHead>Report</TableHead>
@@ -92,6 +93,7 @@ export function InboxTable() {
           })}
         </TableBody>
       </Table>
+      </div>
     </>
   );
 }

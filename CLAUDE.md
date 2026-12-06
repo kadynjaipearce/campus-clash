@@ -46,7 +46,7 @@ RedReports. Stack: Next.js 16, React 19, Tailwind 4, Supabase (Postgres, `@supab
 ## Design
 
 - Keep the dashboard light with a white background and black text. Use brand red (`#DC2626`) for accents and darker red (`#B91C1C`) with white text for primary buttons. Keep colors in CSS variables in `src/app/globals.css`.
-- Keep the participant pack fonts: IBM Plex Mono for outlined display titles and Tomorrow for short uppercase labels. Keep body text sentence case.
+- Use Inter for all text (Geist Mono for code). Clean SaaS look: pill nav, rounded cards with a light border, no display or outlined fonts. Keep text sentence case.
 - Do not copy the pack's button, panel or hard-shadow styling (`docs/participant-pack.css` is reference only). Use the shadcn/ui components as they are, themed by the tokens.
 - Use white text on the darker primary red only. Check reflow at 320px, keep keyboard focus visible, and honor reduced motion.
 
