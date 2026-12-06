@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -26,7 +25,7 @@ export function TopBar() {
       <div className="flex h-full flex-wrap items-center gap-x-6 gap-y-1 px-4">
         <h1 className="py-2 text-base leading-tight font-semibold tracking-tight lg:py-0">
           <Link href="/" className="inline-flex items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-            <span aria-hidden className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground"><FileText className="size-4" /></span>
+            <svg aria-hidden viewBox="0 0 100 100" className="size-7 shrink-0"><rect width="100" height="100" rx="22" fill="var(--brand)" /><path d="M24 22H60C72 22 78 30 78 39C78 46 75 51 70 54C75 57 78 62 78 68V78H60V68C60 63 57 60 52 60H44V78H24ZM44 37H57C60 37 62 39 62 41C62 43 60 45 57 45H44Z" fill="#fff" fillRule="evenodd" transform="translate(50 50) scale(1.18) translate(-51 -50)" /></svg>
             RedReports
           </Link>
         </h1>
