@@ -9,6 +9,7 @@ import { clinicalNotes, type Item } from "./note-checks";
 import { patientFor } from "./patient-fixtures";
 import { PdfPages, decisionMarks, markStates, tint, type Mark, type MarkState } from "./pdf-pages";
 import { reports, type Report } from "./report-fixtures";
+import { suggestFor } from "./review/actions";
 import { setReview, useReview, type Decided, type Decision } from "./review-store";
 
 const { acknowledged: MarkAck, "follow-up": MarkFollow, corrected: MarkFix } = decisionMarks;
@@ -45,6 +46,8 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
   const [showContext, setShowContext] = useState(false);
   const [drafts, setDrafts] = useState<Partial<Record<string, string>>>({});
   const [navOpen, setNavOpen] = useState(true);
+  // Model suggestions per report, fetched once each. Until they arrive (or with no key) the fixture text shows.
+  const [drafted, setDrafted] = useState<Partial<Record<string, Partial<Record<string, string>>>>>({});
 
   const todo = openItems(report, decisions);
   const isSigned = Boolean(signed[report.id]);
@@ -102,7 +105,15 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
     select(items[(index + step + items.length) % items.length].id);
   }
 
-  const useSuggestion = () => { if (active.suggestion) setDrafts((d) => ({ ...d, [activeKey]: active.suggestion ?? "" })); };
+  useEffect(() => {
+    if (drafted[report.id]) return;
+    let live = true;
+    suggestFor({ reportId: report.id }).then((s) => { if (live) setDrafted((d) => ({ ...d, [report.id]: s })); }, () => undefined);
+    return () => { live = false; };
+  }, [report.id, drafted]);
+
+  const suggestion = drafted[report.id]?.[active.id] ?? active.suggestion;
+  const useSuggestion = () => { if (suggestion) setDrafts((d) => ({ ...d, [activeKey]: suggestion })); };
 
   // Keyboard shortcuts for fast review. The ref keeps the window listener on the latest state.
   const onKey = useRef<(e: KeyboardEvent) => void>(() => undefined);
@@ -276,10 +287,9 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
         {isSigned ? null : (
           <div className="grid gap-2 border-t border-border p-3">
             <Label htmlFor="reasoning">{isNote ? "What is right, and why" : "Your reasoning"}{needsReasoning(active) ? "" : " (optional)"}</Label>
-            {/* TODO(llm): replace the fixture suggestion with reasoning from the model. */}
-            {active.suggestion && draft !== active.suggestion ? (
+            {suggestion && draft !== suggestion ? (
               <button type="button" aria-keyshortcuts="U" onClick={useSuggestion} className="flex min-h-11 items-start gap-2 rounded-md border border-dashed border-border p-2 text-start text-sm text-muted-foreground hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                <span className="line-clamp-1 flex-1"><span className="font-medium text-foreground">Use suggestion: </span>{active.suggestion}</span><Kbd>U</Kbd>
+                <span className="line-clamp-1 flex-1"><span className="font-medium text-foreground">Use suggestion: </span>{suggestion}</span><Kbd>U</Kbd>
               </button>
             ) : null}
             <Textarea id="reasoning" value={draft} onChange={(e) => setDrafts((d) => ({ ...d, [activeKey]: e.target.value }))} placeholder={isNote ? "The correction, or why the note stands" : active.flag ? "Why you made this call" : "Add a note if needed"} className="min-h-11 max-h-32" />
