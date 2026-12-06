@@ -125,6 +125,15 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+@layer components {
+  .key-popover {
+    position-anchor: --key-button;
+    inset: auto;
+    position-area: block-end center;
+    margin-top: 4px;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

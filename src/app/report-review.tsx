@@ -201,8 +201,8 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
       <div className="flex h-[80dvh] min-h-0 min-w-0 flex-col lg:h-auto">
         <div className="flex items-center gap-1 border-b border-border bg-card px-2">
           <p className="min-w-0 flex-1 truncate px-1 text-sm"><span className="font-semibold">{report.title}</span><span className="text-muted-foreground"> · {patient?.name ?? report.patient} · {report.order} · Page {pageInfo.page} of {pageInfo.total}</span></p>
-          <button type="button" popoverTarget="highlight-key" className={buttonVariants({ variant: "ghost", className: "h-11 px-3 text-sm transition-none" })}>Key</button>
-          <div id="highlight-key" popover="auto" className="fixed inset-auto top-28 left-64 m-0 rounded-md border border-border bg-card p-3 text-sm text-foreground shadow-md">
+          <button type="button" popoverTarget="highlight-key" style={{ anchorName: "--key-button" }} className={buttonVariants({ variant: "ghost", className: "h-11 px-3 text-sm transition-none" })}>Key</button>
+          <div id="highlight-key" popover="auto" className="key-popover fixed m-0 w-max rounded-md border border-border bg-card p-3 text-sm whitespace-nowrap text-foreground shadow-md">
             <p className={`${label} pb-2`}>Highlight colours</p>
             <ul className="grid gap-1.5">
               {Object.values(markStates).map((m) => <li key={m.label} className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: m.color }} />{m.label}</li>)}

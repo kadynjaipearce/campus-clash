@@ -35,11 +35,16 @@ for (const r of reports) {
 test("the key popover explains highlight colours and decision marks", async ({ page }) => {
   await page.goto("/review?report=sti");
   const key = page.locator("#highlight-key");
+  const button = page.getByRole("button", { name: "Key" });
   await expect(key).toBeHidden();
-  await page.getByRole("button", { name: "Key" }).click();
+  await button.click();
   await expect(key).toBeVisible();
   await expect(key.getByRole("listitem")).toHaveText(["Lab flag", "No lab flag", "Conflicts with your note", "Acknowledged", "Follow up", "Note corrected", "Your note, hover to read"]);
   await expect(key.getByRole("listitem").locator("svg")).toHaveCount(4);
+  const buttonBox = await button.boundingBox();
+  const keyBox = await key.boundingBox();
+  expect(keyBox!.y).toBeGreaterThanOrEqual(buttonBox!.y + buttonBox!.height);
+  expect(keyBox!.x + keyBox!.width / 2).toBeCloseTo(buttonBox!.x + buttonBox!.width / 2, 0);
   await page.keyboard.press("Escape");
   await expect(key).toBeHidden();
 });
