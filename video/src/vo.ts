@@ -1,9 +1,9 @@
 // Voiceover: one continuous take (ElevenLabs voice "Michael Moody", eleven_v4) so the voice never changes between scenes.
-// Each segment is a slice of story.mp3; word times are seconds from the segment start.
+// Each segment is a slice of narration-60s.mp3; word times are seconds from the segment start.
 export type Word = readonly [text: string, start: number, end: number];
 export type Clip = { file: string; from: number; seconds: number; words: readonly Word[] };
 
-const file = "vo/story.mp3";
+const file = "vo/narration-60s.mp3";
 export const vo = {
   patient: { file, from: 0.08, seconds: 6.52, words: [["Meet", 0.0, 0.24], ["Marcus.", 0.4, 1.2], ["He", 1.44, 1.6], ["takes", 1.72, 1.84], ["blood", 1.92, 2.16], ["pressure", 2.24, 2.48], ["tablets,", 2.64, 3.32], ["and", 3.44, 3.6], ["his", 3.72, 3.84], ["dad", 3.92, 4.16], ["had", 4.24, 4.32], ["a", 4.4, 4.48], ["heart", 4.56, 4.64], ["attack", 4.72, 5.04], ["at", 5.12, 5.2], ["sixty-one.", 5.32, 6.52]] },
   consult: { file, from: 6.64, seconds: 7.39, words: [["At", 0.0, 0.08], ["his", 0.16, 0.32], ["check-up,", 0.44, 1.04], ["an", 1.12, 1.2], ["AI", 1.28, 1.68], ["note-taker", 1.8, 2.32], ["writes", 2.44, 2.56], ["up", 2.64, 2.72], ["the", 2.8, 2.88], ["visit.", 3.08, 3.68], ["The", 3.76, 3.84], ["doctor", 4.04, 4.24], ["orders", 4.32, 4.56], ["a", 4.6, 4.64], ["blood", 4.72, 4.96], ["test", 5.04, 5.28], ["for", 5.36, 5.44], ["his", 5.56, 5.68], ["kidneys", 5.76, 6.08], ["and", 6.16, 6.24], ["cholesterol.", 6.32, 7.39]] },
