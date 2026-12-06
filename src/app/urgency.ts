@@ -15,3 +15,5 @@ export const urgencyColor: Record<Urgency, string> = {
   Medium: "var(--foreground)",
   Low: "var(--muted-foreground)",
 };
+
+export const urgencyLevels: readonly Urgency[] = ["Critical", "High", "Medium", "Low"];

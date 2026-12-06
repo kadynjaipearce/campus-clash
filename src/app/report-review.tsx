@@ -12,6 +12,7 @@ import { PdfPages, decisionMarks, markStates, tint, type Mark, type MarkState, t
 import { reports, type Report } from "./report-fixtures";
 import { suggestFor } from "./review/actions";
 import { setReview, useReview, type Decided, type Decision, type LineNote } from "./review-store";
+import { urgencyColor, urgencyLevels } from "./urgency";
 
 const { acknowledged: MarkAck, "follow-up": MarkFollow, corrected: MarkFix } = decisionMarks;
 import { byPriority, itemsOf, key, openItems } from "./triage";
@@ -245,6 +246,10 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
           <p className="min-w-0 flex-1 truncate px-1 text-sm"><span className="font-semibold">{report.title}</span><span className="text-muted-foreground"> · {patient?.name ?? report.patient} · {report.order} · Page {pageInfo.page} of {pageInfo.total}</span></p>
           <button type="button" popoverTarget="highlight-key" style={{ anchorName: "--key-button" }} className={buttonVariants({ variant: "ghost", className: "h-11 px-3 text-sm transition-none" })}>Key</button>
           <div id="highlight-key" popover="auto" className="key-popover fixed m-0 w-max rounded-md border border-border bg-card p-3 text-sm whitespace-nowrap text-foreground shadow-md">
+            <p className={`${label} pb-2`}>Urgency colours</p>
+            <ul className="grid gap-1.5 pb-3">
+              {urgencyLevels.map((level) => <li key={level} className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: urgencyColor[level] }} />{level}</li>)}
+            </ul>
             <p className={`${label} pb-2`}>Highlight colours</p>
             <ul className="grid gap-1.5">
               {Object.values(markStates).map((m) => <li key={m.label} className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: m.color }} />{m.label}</li>)}
