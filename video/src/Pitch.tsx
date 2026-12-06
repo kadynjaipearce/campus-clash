@@ -1,8 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { AbsoluteFill, Audio, Easing, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame } from "remotion";
-import { loadFont as loadUi } from "@remotion/google-fonts/Geist";
-import { loadFont as loadDisplay } from "@remotion/google-fonts/IBMPlexMono";
-import { loadFont as loadLabel } from "@remotion/google-fonts/Tomorrow";
+import { loadFont as loadUi } from "@remotion/google-fonts/Inter";
 import { vo, type Clip } from "./vo";
 
 // Site tokens (src/app/globals.css): white base, ink text, brand red accents, deep red buttons.
@@ -16,9 +14,7 @@ const red = "#DC2626";
 const green = "#15803D";
 const violet = "#7C3AED";
 
-const ui = loadUi("normal", { weights: ["400", "500", "600", "700"], subsets: ["latin"] }).fontFamily;
-const display = loadDisplay("normal", { weights: ["700"], subsets: ["latin"] }).fontFamily;
-const label = loadLabel("normal", { weights: ["600"], subsets: ["latin"] }).fontFamily;
+const ui = loadUi("normal", { weights: ["400", "500", "600", "700", "800"], subsets: ["latin"] }).fontFamily;
 
 export const FPS = 30;
 const ease = Easing.bezier(0.45, 0, 0.2, 1);
@@ -68,13 +64,16 @@ function Backdrop({ children }: { children?: ReactNode }) {
   );
 }
 
-// The site's .brand-title: IBM Plex Mono, uppercase, red fill with an ink outline.
-const outlined = (size: number): CSSProperties => ({
-  fontFamily: display, fontWeight: 700, fontSize: size, lineHeight: 1.02, textTransform: "uppercase", color: brand,
-  WebkitTextStroke: `${size * 0.09}px ${ink}`, paintOrder: "stroke fill", letterSpacing: -size * 0.02,
-});
-// The site's .brand-tagline: Tomorrow, uppercase, tracked.
-const tag: CSSProperties = { fontFamily: label, fontWeight: 600, fontSize: 22, letterSpacing: "0.14em", textTransform: "uppercase", color: brand };
+// Headline: Inter, heavy and tight, like the app's page titles.
+const outlined = (size: number): CSSProperties => ({ fontFamily: ui, fontWeight: 800, fontSize: size, lineHeight: 1.05, letterSpacing: -size * 0.035, color: ink });
+// Eyebrow label: small, red, tracked.
+const tag: CSSProperties = { fontFamily: ui, fontWeight: 600, fontSize: 22, letterSpacing: "0.08em", textTransform: "uppercase", color: brand };
+// The app's logo mark: a red rounded square with a document icon.
+const Logo = ({ size }: { size: number }) => (
+  <span style={{ width: size, height: size, borderRadius: size * 0.25, background: primary, display: "inline-grid", placeItems: "center", flexShrink: 0 }}>
+    <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></svg>
+  </span>
+);
 
 // Plain subtitles: the sentence being spoken, small, at the bottom.
 function Captions({ clip, at }: { clip: Clip; at: number }) {
@@ -153,7 +152,7 @@ function Hook({ len }: { len: number }) {
     <Backdrop>
       <AbsoluteFill style={{ opacity: fadeOut(f, len) }}>
         <div style={{ position: "absolute", top: 120, left: 0, right: 0, textAlign: "center", ...outlined(132), opacity: ramp(f, 60, 68) * (1 - ramp(f, 168, 174)), transform: `scale(${0.9 + 0.1 * pop(f, 60, 12)})` }}>10 pages</div>
-        <div style={{ position: "absolute", top: 120, left: 0, right: 0, textAlign: "center", ...outlined(132), opacity: ramp(f, 174, 180), transform: `scale(${0.9 + 0.1 * pop(f, 174, 12)})` }}>1 result</div>
+        <div style={{ position: "absolute", top: 120, left: 0, right: 0, textAlign: "center", ...outlined(132), opacity: ramp(f, 174, 180), transform: `scale(${0.9 + 0.1 * pop(f, 174, 12)})` }}><span style={{ color: brand }}>1</span> result</div>
         {Array.from({ length: 10 }, (_, i) => {
           const drop = pop(f, i * 2, 16);
           const x = interpolate(spread, [0, 1], [960 - thumbW / 2 + (i - 4.5) * 6, 960 - (10 * thumbW + 9 * 22) / 2 + i * (thumbW + 22)]);
@@ -294,7 +293,7 @@ function Lab({ len }: { len: number }) {
             <Icon d={icon.flask} size={70} color={travel >= 1 ? primary : muted} stroke={1.8} />
           </div>
           <div style={{ position: "absolute", top: 236, left: -60, right: -60, textAlign: "center", ...tag, fontSize: 18, color: ink }}>Synthetic Pathology</div>
-          <div style={{ position: "absolute", top: 272, left: -60, right: -60, textAlign: "center", fontFamily: display, fontWeight: 700, fontSize: 54, color: ink, opacity: ramp(f, 62, 68) }}>{clock}</div>
+          <div style={{ position: "absolute", top: 272, left: -60, right: -60, textAlign: "center", fontFamily: ui, fontWeight: 700, fontSize: 54, color: ink, opacity: ramp(f, 62, 68) }}>{clock}</div>
         </div>
         {/* Ten pages fan out of the lab and the report lands. */}
         {Array.from({ length: 10 }, (_, i) => {
@@ -561,9 +560,9 @@ function Review({ len }: { len: number }) {
       <div style={{ position: "absolute", width: 1680, height: 945, transformOrigin: "0 0", transform: `translate(${960 - fx * z}px, ${540 - fy * z + (1 - enter) * 60}px) scale(${z * (0.96 + enter * 0.04)})`, opacity: enter * fadeOut(local, len) }}>
         <div style={{ position: "absolute", inset: 0, borderRadius: 16, overflow: "hidden", background: "white", boxShadow: "0 40px 100px rgba(29,26,23,0.16), 0 0 0 1px rgba(29,26,23,0.07)" }}>
           <div style={{ height: 52, display: "flex", alignItems: "stretch", gap: 26, padding: "0 20px", borderBottom: `1px solid ${line}`, fontFamily: ui }}>
-            <span style={{ alignSelf: "center", fontWeight: 700, fontSize: 18, color: ink, marginRight: 14 }}>RedReports</span>
-            {["Inbox", "Review", "Patients", "Summary"].map((t) => <span key={t} style={{ display: "flex", alignItems: "center", fontSize: 15, color: t === "Review" ? ink : muted, borderBottom: t === "Review" ? `2px solid ${primary}` : "2px solid transparent" }}>{t}</span>)}
-            <span style={{ marginLeft: "auto", alignSelf: "center", fontSize: 13, color: muted }}>Synthetic data · Simulated suggestions</span>
+            <span style={{ alignSelf: "center", display: "flex", alignItems: "center", gap: 9, fontWeight: 600, fontSize: 18, color: ink, marginRight: 8 }}><Logo size={28} />RedReports</span>
+            {["Inbox", "Review", "Patients", "Summary"].map((t) => <span key={t} style={{ alignSelf: "center", padding: "7px 12px", borderRadius: 8, fontSize: 15, fontWeight: 500, color: t === "Review" ? ink : muted, background: t === "Review" ? soft : "transparent" }}>{t}</span>)}
+            <span style={{ marginLeft: "auto", alignSelf: "center", fontSize: 13, fontWeight: 500, color: muted, border: `1px solid ${line}`, borderRadius: 99, padding: "4px 10px" }}>Synthetic data · Simulated suggestions</span>
           </div>
           <Sidebar f={f} />
           <div style={{ position: "absolute", left: SIDE, top: 52, width: DOC_R - SIDE, height: 44, display: "flex", alignItems: "center", gap: 22, padding: "0 18px", borderBottom: `1px solid ${line}`, fontFamily: ui, fontSize: 15, color: muted, background: "white", zIndex: 1 }}>
@@ -667,7 +666,7 @@ function Close() {
   return (
     <Backdrop>
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", textAlign: "center" }}>
-        <div style={{ ...outlined(170), opacity: title, transform: `scale(${0.85 + 0.15 * title})` }}>RedReports</div>
+        <div style={{ ...outlined(150), display: "flex", alignItems: "center", gap: 36, opacity: title, transform: `scale(${0.85 + 0.15 * title})` }}><Logo size={140} /><span><span style={{ color: brand }}>Red</span>Reports</span></div>
         <div style={{ ...tag, fontSize: 28, marginTop: 22, opacity: ramp(f, 46, 56) }}>Humans in the loop</div>
       </AbsoluteFill>
       <div style={{ position: "absolute", bottom: 0, left: 0, height: 10, width: `${ramp(f, 4, 110) * 100}%`, background: brand }} />
