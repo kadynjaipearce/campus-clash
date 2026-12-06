@@ -48,6 +48,7 @@ const icon = {
   expand: <><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" /></>,
   pill: <><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" /><path d="m8.5 8.5 7 7" /></>,
   heart: <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />,
+  user: <><circle cx="12" cy="8" r="5" /><path d="M20 21a8 8 0 0 0-16 0" /></>,
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>,
   lock: <><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>,
   alert: <><circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" /></>,
@@ -164,7 +165,7 @@ function Patient({ len }: { len: number }) {
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", opacity: fadeOut(f, len) }}>
         <div style={{ ...card, width: 860, padding: "44px 48px", opacity: enter, transform: `translateY(${(1 - enter) * 40}px) scale(${0.96 + 0.04 * enter})` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-            <span style={{ width: 120, height: 120, borderRadius: 99, background: "#FEF2F2", color: primary, display: "grid", placeItems: "center", fontSize: 44, fontWeight: 700 }}>MB</span>
+            <span style={{ width: 120, height: 120, borderRadius: 99, background: "#FEF2F2", color: primary, display: "grid", placeItems: "center", fontSize: 44, fontWeight: 700 }}><Icon d={icon.user} size={62} color={primary} stroke={2} /></span>
             <div>
               <div style={{ fontSize: 22, color: muted, fontWeight: 500 }}>Patient</div>
               <div style={{ fontSize: 64, fontWeight: 800, letterSpacing: -2, lineHeight: 1.1 }}>Marcus Bell</div>
@@ -293,7 +294,7 @@ function Forgot({ len }: { len: number }) {
             <div style={{ fontSize: 30, color: muted, marginTop: 6 }}>seen since Marcus's check-up</div>
           </div>
           <div style={{ ...card, position: "absolute", left: 170, top: 420, width: 300, padding: 26, textAlign: "center", opacity: 1 - 0.65 * blur, filter: `blur(${blur * 3}px) grayscale(${blur})` }}>
-            <span style={{ width: 90, height: 90, margin: "0 auto", borderRadius: 99, background: "#FEF2F2", color: primary, display: "grid", placeItems: "center", fontSize: 32, fontWeight: 700 }}>MB</span>
+            <span style={{ width: 90, height: 90, margin: "0 auto", borderRadius: 99, background: "#FEF2F2", color: primary, display: "grid", placeItems: "center", fontSize: 32, fontWeight: 700 }}><Icon d={icon.user} size={46} color={primary} stroke={2} /></span>
             <div style={{ fontSize: 28, fontWeight: 700, marginTop: 14 }}>Marcus Bell</div>
             <div style={{ fontSize: 20, color: muted }}>9:10 am</div>
           </div>
