@@ -7,7 +7,7 @@ test("home page loads without console errors and scrolls through", async ({ page
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Campus Clash" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "RedReports" })).toBeVisible();
   await page.waitForTimeout(1000);
 
   for (const colorScheme of ["dark", "light"] as const) {

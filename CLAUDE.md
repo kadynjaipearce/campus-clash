@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Campus Clash. Stack: Next.js 16, React 19, Tailwind 4, Supabase (Postgres, `@supabase/server`, `@supabase/ssr`), Prisma 7, zod 4, oxlint, pnpm.
+RedReports. Stack: Next.js 16, React 19, Tailwind 4, Supabase (Postgres, `@supabase/server`, `@supabase/ssr`), Prisma 7, zod 4, oxlint, pnpm.
 
 ## Working rules
 

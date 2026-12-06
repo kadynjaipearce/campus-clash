@@ -27,8 +27,8 @@ const labelFont = Tomorrow({
 });
 
 export const metadata: Metadata = {
-  title: "Campus Clash",
-  description: "Campus Clash",
+  title: "RedReports",
+  description: "RedReports",
 };
 
 export default function RootLayout({

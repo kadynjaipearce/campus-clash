@@ -68,12 +68,12 @@ function Backdrop({ children }: { children?: ReactNode }) {
   );
 }
 
-// The site's .campus-title: IBM Plex Mono, uppercase, orange fill with an ink outline.
+// The site's .brand-title: IBM Plex Mono, uppercase, orange fill with an ink outline.
 const outlined = (size: number): CSSProperties => ({
   fontFamily: display, fontWeight: 700, fontSize: size, lineHeight: 1.02, textTransform: "uppercase", color: brand,
   WebkitTextStroke: `${size * 0.09}px ${ink}`, paintOrder: "stroke fill", letterSpacing: -size * 0.02,
 });
-// The site's .campus-tagline: Tomorrow, uppercase, tracked.
+// The site's .brand-tagline: Tomorrow, uppercase, tracked.
 const tag: CSSProperties = { fontFamily: label, fontWeight: 600, fontSize: 22, letterSpacing: "0.14em", textTransform: "uppercase", color: brand };
 
 function Chapter({ n, text, at = 0, until = 1e6 }: { n: string; text: string; at?: number; until?: number }) {
@@ -389,7 +389,7 @@ function Before({ len }: { len: number }) {
   );
 }
 
-// ---------- 5. With Campus Clash: the review screen, as the site draws it ----------
+// ---------- 5. With RedReports: the review screen, as the site draws it ----------
 
 const SIDE = 230;
 const DOC_R = 1120;
@@ -570,7 +570,7 @@ function Review({ len }: { len: number }) {
       <div style={{ position: "absolute", width: 1680, height: 945, transformOrigin: "0 0", transform: `translate(${960 - fx * z}px, ${540 - fy * z + (1 - enter) * 60}px) scale(${z * (0.96 + enter * 0.04)})`, opacity: enter * fadeOut(local, len) }}>
         <div style={{ position: "absolute", inset: 0, borderRadius: 16, overflow: "hidden", background: "white", boxShadow: "0 40px 100px rgba(29,26,23,0.16), 0 0 0 1px rgba(29,26,23,0.07)" }}>
           <div style={{ height: 52, display: "flex", alignItems: "stretch", gap: 26, padding: "0 20px", borderBottom: `1px solid ${line}`, fontFamily: ui }}>
-            <span style={{ alignSelf: "center", fontWeight: 700, fontSize: 18, color: ink, marginRight: 14 }}>Campus Clash <span style={{ fontWeight: 400, fontSize: 13, color: muted }}>Humans in the loop</span></span>
+            <span style={{ alignSelf: "center", fontWeight: 700, fontSize: 18, color: ink, marginRight: 14 }}>RedReports <span style={{ fontWeight: 400, fontSize: 13, color: muted }}>Humans in the loop</span></span>
             {["Inbox", "Review", "Patients", "Summary"].map((t) => <span key={t} style={{ display: "flex", alignItems: "center", fontSize: 15, color: t === "Review" ? ink : muted, borderBottom: t === "Review" ? `2px solid ${primary}` : "2px solid transparent" }}>{t}</span>)}
             <span style={{ marginLeft: "auto", alignSelf: "center", fontSize: 13, color: muted }}>Synthetic data · Simulated suggestions</span>
           </div>
@@ -589,7 +589,7 @@ function Review({ len }: { len: number }) {
         </div>
         <Pointer f={f} keys={path} clicks={clicks} />
       </div>
-      <Chapter n="04" text="With Campus Clash" at={4} until={40} />
+      <Chapter n="04" text="With RedReports" at={4} until={40} />
       <Voice clip={vo.opens} at={10} />
       <Voice clip={vo.egfr} at={135} />
       <Voice clip={vo.signoff} at={575} />
@@ -618,7 +618,7 @@ function Conflict({ len }: { len: number }) {
         <div style={{ position: "absolute", width: 3200, height: 1800, transformOrigin: "0 0", transform: `translate(${960 - x * k}px, ${540 - y * k}px) scale(${k})` }}>
           <Img src={staticFile("shots/review-conflict.png")} style={{ width: 3200, height: 1800, borderRadius: 24, boxShadow: "0 30px 120px rgba(29,26,23,0.18)" }} />
           {ring(2480, 360, 700, 100, 22)}
-          {ring(560, 733, 1782, 43, 64)}
+          {ring(740, 730, 1430, 42, 64)}
         </div>
         <div style={{ position: "absolute", left: 0, right: 0, top: 150, display: "flex", justifyContent: "center", opacity: caught, transform: `scale(${0.7 + 0.3 * caught})` }}>
           <span style={{ ...tag, fontSize: 26, color: "white", background: violet, padding: "12px 22px", borderRadius: 10, display: "flex", gap: 12, alignItems: "center" }}><Icon d={icon.check} size={24} color="white" stroke={3} />Caught before sign-off</span>
@@ -680,7 +680,7 @@ function Close() {
   return (
     <Backdrop>
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", textAlign: "center" }}>
-        <div style={{ ...outlined(170), opacity: title, transform: `scale(${0.85 + 0.15 * title})` }}>Campus Clash</div>
+        <div style={{ ...outlined(170), opacity: title, transform: `scale(${0.85 + 0.15 * title})` }}>RedReports</div>
         <div style={{ ...tag, fontSize: 28, marginTop: 22, opacity: ramp(f, 22, 32) }}>Humans in the loop</div>
         <div style={{ fontFamily: ui, fontWeight: 600, fontSize: 52, color: ink, marginTop: 44, display: "flex", gap: 18 }}>
           <span style={{ opacity: ramp(f, 50, 58) }}>Every result seen.</span>

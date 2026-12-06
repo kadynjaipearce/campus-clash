@@ -1,4 +1,4 @@
-# Campus Clash
+# RedReports
 
 Next.js 16 · React 19 · Tailwind 4 · Supabase · Prisma 7 · zod env validation · oxlint.
 

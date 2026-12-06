@@ -17,7 +17,7 @@ test("pitch shots", async ({ page }) => {
   for (const name of ["Gonorrhoea", "HIV"]) await page.getByRole("group", { name: `Decision for ${name}` }).getByRole("button", { name: "Acknowledge" }).click();
   await page.getByLabel("Your reasoning").fill("Repeat sample in two weeks as the lab advises.");
   await shot("review-note-on-pdf");
-  await page.getByRole("group", { name: "Decision for Syphilis" }).getByRole("button", { name: "Follow up" }).click();
+  await page.getByRole("group", { name: "Decision for Syphilis" }).getByRole("button", { name: "Incorrect flag" }).click();
   await page.getByRole("group", { name: "Decision for Hepatitis B" }).getByRole("button", { name: "Acknowledge" }).click();
   await shot("review-conflict");
   await page.getByRole("button", { name: /^Use suggestion/ }).click();

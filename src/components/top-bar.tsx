@@ -26,7 +26,7 @@ export function TopBar() {
         <div className="flex items-baseline gap-2 py-2 lg:py-0">
           <h1 className="text-base leading-tight font-bold tracking-tight">
             <Link href="/" className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-              Campus Clash
+              RedReports
             </Link>
           </h1>
           <p className="text-xs text-muted-foreground">Humans in the loop</p>

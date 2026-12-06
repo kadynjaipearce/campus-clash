@@ -6,7 +6,7 @@ export type LineNote = { id: string; page: number; first: number; last: number; 
 export type ReviewState = { decisions: Partial<Record<string, Decided>>; signed: Partial<Record<string, true>>; notes: Partial<Record<string, LineNote[]>> };
 
 // shortcut: review progress lives in this browser's localStorage, move to the database when there are real users.
-const KEY = "campus-clash-review";
+const KEY = "redreports-review";
 const empty: ReviewState = { decisions: {}, signed: {}, notes: {} };
 const listeners = new Set<() => void>();
 let raw: string | null = null;
