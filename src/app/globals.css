@@ -140,7 +140,7 @@
 @layer components {
   .brand-title {
     color: var(--brand);
-    font-family: var(--font-campus-display), monospace;
+    font-family: var(--font-brand-display), monospace;
     font-size: clamp(2.5rem, 1.5rem + 5vw, 6rem);
     font-weight: 700;
     line-height: 1.05;
@@ -157,7 +157,7 @@
 
   .brand-tagline {
     color: var(--brand);
-    font-family: var(--font-campus-label), sans-serif;
+    font-family: var(--font-brand-label), sans-serif;
     font-size: 0.875rem;
     font-weight: 600;
     letter-spacing: 0.12em;

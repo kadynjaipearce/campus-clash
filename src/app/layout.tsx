@@ -15,13 +15,13 @@ const geistMono = Geist_Mono({
 });
 
 const displayFont = IBM_Plex_Mono({
-  variable: "--font-campus-display",
+  variable: "--font-brand-display",
   subsets: ["latin"],
   weight: "700",
 });
 
 const labelFont = Tomorrow({
-  variable: "--font-campus-label",
+  variable: "--font-brand-label",
   subsets: ["latin"],
   weight: "600",
 });
