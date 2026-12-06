@@ -38,7 +38,7 @@ test("the key popover explains highlight colours and decision marks", async ({ p
   await expect(key).toBeHidden();
   await page.getByRole("button", { name: "Key" }).click();
   await expect(key).toBeVisible();
-  await expect(key.getByRole("listitem")).toHaveText(["Lab flag", "No lab flag", "Conflicts with your note", "Acknowledged", "Follow up", "Note corrected", "Your note, hover to read", "Your note on a line"]);
+  await expect(key.getByRole("listitem")).toHaveText(["Lab flag", "No lab flag", "Conflicts with your note", "Acknowledged", "Incorrectly flagged", "Note corrected", "Your note, hover to read", "Your note on a line"]);
   await expect(key.getByRole("listitem").locator("svg")).toHaveCount(4);
   await page.keyboard.press("Escape");
   await expect(key).toBeHidden();
@@ -81,12 +81,12 @@ test("a decision can be changed until sign-off, then the report is read only", a
   const results = page.getByRole("list", { name: "Results" });
   await results.getByRole("button", { name: /^Result 1: Diagnosis/ }).click();
   await expect(group.getByRole("button", { name: "Acknowledge" })).toHaveAttribute("aria-pressed", "true");
-  await group.getByRole("button", { name: "Note as Incorrectly Flagged" }).click();
+  await group.getByRole("button", { name: "Note as incorrectly flagged" }).click();
   await results.getByRole("button", { name: /^Result 1: Diagnosis/ }).click();
-  await expect(group.getByRole("button", { name: "Note as Incorrectly Flagged" })).toHaveAttribute("aria-pressed", "true");
+  await expect(group.getByRole("button", { name: "Note as incorrectly flagged" })).toHaveAttribute("aria-pressed", "true");
   await expect(group.getByRole("button", { name: "Acknowledge" })).toHaveAttribute("aria-pressed", "false");
   // The filled primary colour follows the choice, not the default action.
-  await expect(group.getByRole("button", { name: "Note as Incorrectly Flagged" })).toHaveCSS("background-color", "rgb(185, 80, 4)");
+  await expect(group.getByRole("button", { name: "Note as incorrectly flagged" })).toHaveCSS("background-color", "rgb(185, 80, 4)");
   await expect(group.getByRole("button", { name: "Acknowledge" })).not.toHaveCSS("background-color", "rgb(185, 80, 4)");
 
   await results.getByRole("button", { name: /^Note check 2/ }).click();
@@ -97,7 +97,7 @@ test("a decision can be changed until sign-off, then the report is read only", a
   await expect(page.getByRole("button", { name: /^Signed off/ })).toBeDisabled();
   await expect(page.getByRole("group", { name: /^Decision for/ })).toHaveCount(0);
   await expect(page.getByLabel(/reasoning|What is right/)).toHaveCount(0);
-  await expect(page.getByText("Marked for follow-up", { exact: true })).toBeVisible();
+  await expect(page.getByText("Noted as incorrectly flagged", { exact: true })).toBeVisible();
 });
 
 test("the suggestion box shows the whole generated suggestion", async ({ page }) => {

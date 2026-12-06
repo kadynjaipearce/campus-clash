@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
-import { ArrowRight, Check, MessageSquareText, PencilLine } from "lucide-react";
+import { Check, FlagOff, MessageSquareText, PencilLine } from "lucide-react";
 import type { LineNote } from "./review-store";
 
 // Red means the lab flagged the result, green means no flag, violet means the report contradicts the clinician's note.
@@ -13,7 +13,7 @@ export const markStates: Record<MarkState, { color: string; label: string }> = {
   normal: { color: "var(--mark-normal)", label: "No lab flag" },
   note: { color: "var(--mark-note)", label: "Conflicts with your note" },
 };
-export const decisionMarks = { acknowledged: Check, "follow-up": ArrowRight, corrected: PencilLine } as const;
+export const decisionMarks = { acknowledged: Check, "follow-up": FlagOff, corrected: PencilLine } as const;
 export const tint = (state: MarkState, pct: number) => `color-mix(in oklab, ${markStates[state].color} ${pct}%, transparent)`;
 
 export type Mark = { id: string; anchor: string; lines: number; n: number; text: string; state: MarkState };

@@ -24,7 +24,7 @@ const firstOpen = (r: Report, decisions: Partial<Record<string, Decided>>) => {
   return open.find(needsReasoning) ?? open[0] ?? itemsOf(r)[0];
 };
 function stateOf(f: Item): MarkState { return f.kind === "note" ? "note" : f.flag ? "flag" : "normal"; }
-const status = (f: Item, d?: Decision) => d === "acknowledged" ? (f.kind === "note" ? "Note stands" : "Acknowledged") : d === "follow-up" ? "Marked for follow-up" : d === "corrected" ? "Note corrected" : f.kind === "note" ? "Needs checking" : f.flag ? "Needs decision" : "Needs acknowledgement";
+const status = (f: Item, d?: Decision) => d === "acknowledged" ? (f.kind === "note" ? "Note stands" : "Acknowledged") : d === "follow-up" ? "Noted as incorrectly flagged" : d === "corrected" ? "Note corrected" : f.kind === "note" ? "Needs checking" : f.flag ? "Needs decision" : "Needs acknowledgement";
 const Kbd = ({ children }: { children: string }) => <kbd className="rounded border border-current/30 px-1.5 font-mono text-xs opacity-70">{children}</kbd>;
 
 const marksByReport = new Map(reports.map((report) => [report.id, itemsOf(report).map((f, i): Mark => ({
@@ -195,7 +195,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
 
   const choices: Record<Decision, { text: string; key: string }> = {
     acknowledged: { text: isNote ? "Note stands" : "Acknowledge", key: "A" },
-    "follow-up": { text: "Note as Incorrectly Flagged", key: "F" },
+    "follow-up": { text: "Note as incorrectly flagged", key: "F" },
     corrected: { text: "Correct note", key: "C" },
   };
   const pick = (choice: Decision, primary: boolean) => (
@@ -249,7 +249,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
             <ul className="grid gap-1.5">
               {Object.values(markStates).map((m) => <li key={m.label} className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: m.color }} />{m.label}</li>)}
               <li className="flex items-center gap-2"><MarkAck aria-hidden className="size-3.5" strokeWidth={3} />Acknowledged</li>
-              <li className="flex items-center gap-2"><MarkFollow aria-hidden className="size-3.5" strokeWidth={3} />Follow up</li>
+              <li className="flex items-center gap-2"><MarkFollow aria-hidden className="size-3.5" strokeWidth={3} />Incorrectly flagged</li>
               <li className="flex items-center gap-2"><MarkFix aria-hidden className="size-3.5" strokeWidth={3} />Note corrected</li>
               <li className="flex items-center gap-2"><MessageSquareText aria-hidden className="size-3.5" strokeWidth={2.5} />Your note, hover to read</li>
               <li className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: "var(--brand)" }} />Your note on a line</li>
