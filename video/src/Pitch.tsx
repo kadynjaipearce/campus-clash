@@ -5,13 +5,13 @@ import { loadFont as loadDisplay } from "@remotion/google-fonts/IBMPlexMono";
 import { loadFont as loadLabel } from "@remotion/google-fonts/Tomorrow";
 import { vo, type Clip } from "./vo";
 
-// Site tokens (src/app/globals.css): white base, ink text, brand orange accents, deep orange buttons.
+// Site tokens (src/app/globals.css): white base, ink text, brand red accents, deep red buttons.
 const ink = "#1D1A17";
 const muted = "#737373";
 const line = "#E5E5E5";
 const soft = "#F5F5F5";
-const brand = "#E87304";
-const primary = "#B95004";
+const brand = "#DC2626";
+const primary = "#B91C1C";
 const red = "#DC2626";
 const green = "#15803D";
 const violet = "#7C3AED";
@@ -68,7 +68,7 @@ function Backdrop({ children }: { children?: ReactNode }) {
   );
 }
 
-// The site's .brand-title: IBM Plex Mono, uppercase, orange fill with an ink outline.
+// The site's .brand-title: IBM Plex Mono, uppercase, red fill with an ink outline.
 const outlined = (size: number): CSSProperties => ({
   fontFamily: display, fontWeight: 700, fontSize: size, lineHeight: 1.02, textTransform: "uppercase", color: brand,
   WebkitTextStroke: `${size * 0.09}px ${ink}`, paintOrder: "stroke fill", letterSpacing: -size * 0.02,
@@ -199,7 +199,7 @@ function Consult({ len }: { len: number }) {
       <div style={{ ...card, position: "absolute", left: 150, top: 150, width: 1620, height: 800, overflow: "hidden", opacity: enter * fadeOut(f, len), transform: `translateY(${(1 - enter) * 50}px)` }}>
         <div style={{ height: 70, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 30px", borderBottom: `1px solid ${line}` }}>
           <span style={{ fontSize: 22 }}><b>Consult</b> <span style={{ color: muted }}>· Marcus Bell, 51 · Annual review</span></span>
-          <span style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 18px", borderRadius: 99, background: "#FDF1E6", color: primary, fontSize: 18, fontWeight: 600, boxShadow: `0 0 0 ${2 + listening * 5}px rgba(232,115,4,${0.12 + 0.1 * listening})` }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 18px", borderRadius: 99, background: "#FEF2F2", color: primary, fontSize: 18, fontWeight: 600, boxShadow: `0 0 0 ${2 + listening * 5}px rgba(220,38,38,${0.12 + 0.1 * listening})` }}>
             <Icon d={icon.mic} size={19} color={primary} />AI note-taker listening
           </span>
         </div>
@@ -284,7 +284,7 @@ function Lab({ len }: { len: number }) {
             <Icon d={sent ? icon.check : icon.send} size={20} color="white" />{sent ? "Sent" : "Send to lab"}
           </div>
         </div>
-        {travel > 0 && travel < 1 ? <div style={{ position: "absolute", left: dx - 14, top: dy - 14, width: 28, height: 28, borderRadius: 99, background: brand, boxShadow: `0 0 0 8px rgba(232,115,4,0.2)` }} /> : null}
+        {travel > 0 && travel < 1 ? <div style={{ position: "absolute", left: dx - 14, top: dy - 14, width: 28, height: 28, borderRadius: 99, background: brand, boxShadow: `0 0 0 8px rgba(220,38,38,0.2)` }} /> : null}
         {/* The lab: an analyser that spins while hours pass. */}
         <div style={{ position: "absolute", left: P2[0] - 110, top: P2[1] - 110, width: 220, height: 220 }}>
           <svg width={220} height={220} style={{ position: "absolute", transform: `rotate(${f * 4}deg)`, opacity: ramp(f, 58, 66) * (1 - ramp(f, 100, 108)) }}>
@@ -302,7 +302,7 @@ function Lab({ len }: { len: number }) {
           return <div key={i} style={{ position: "absolute", left: P2[0] - 40, top: P2[1] - 56, opacity: p * (1 - ramp(f, 140, 150)), transform: `translate(${-p * (380 + i * 18)}px, ${p * (i - 4.5) * 34}px) rotate(${(i - 4.5) * 5 * p}deg)` }}><Page n={i + 1} w={80} /></div>;
         })}
         <div style={{ ...card, position: "absolute", right: 70, top: 150, width: 540, padding: "20px 22px", display: "flex", gap: 16, alignItems: "center", opacity: back, transform: `translateY(${(1 - back) * -60}px)` }}>
-          <span style={{ width: 54, height: 54, borderRadius: 14, background: "#FDF1E6", display: "grid", placeItems: "center", flexShrink: 0 }}><Icon d={icon.bell} size={26} color={primary} /></span>
+          <span style={{ width: 54, height: 54, borderRadius: 14, background: "#FEF2F2", display: "grid", placeItems: "center", flexShrink: 0 }}><Icon d={icon.bell} size={26} color={primary} /></span>
           <div>
             <div style={{ fontSize: 16, color: muted }}>New report · 14:32</div>
             <div style={{ fontSize: 22, fontWeight: 600, marginTop: 2 }}>Annual health check, Marcus Bell</div>
@@ -489,7 +489,7 @@ function Panel({ f }: { f: number }) {
       <div style={{ position: "absolute", left: 16, right: 16, top: 486, display: "grid", gap: 10, opacity: show }}>
         <div style={{ fontSize: 15, fontWeight: 500 }}>Your reasoning{needs ? "" : " (optional)"}</div>
         {it.id === "egfr" && f < 242 ? (
-          <div style={{ minHeight: 50, borderRadius: 10, border: `1px dashed ${f >= 234 ? ink : line}`, padding: "10px 12px", fontSize: 15, color: muted, display: "flex", gap: 8, alignItems: "center", background: f >= 234 ? "#FDF6EF" : "white" }}>
+          <div style={{ minHeight: 50, borderRadius: 10, border: `1px dashed ${f >= 234 ? ink : line}`, padding: "10px 12px", fontSize: 15, color: muted, display: "flex", gap: 8, alignItems: "center", background: f >= 234 ? "#FEF2F2" : "white" }}>
             <Icon d={icon.sparkles} size={16} color={brand} />
             <span style={{ flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><b style={{ color: ink }}>Use suggestion: </b>{items[0].text}</span><Kbd k="U" on={false} />
           </div>
