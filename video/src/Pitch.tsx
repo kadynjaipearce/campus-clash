@@ -570,7 +570,7 @@ function Review({ len }: { len: number }) {
       <div style={{ position: "absolute", width: 1680, height: 945, transformOrigin: "0 0", transform: `translate(${960 - fx * z}px, ${540 - fy * z + (1 - enter) * 60}px) scale(${z * (0.96 + enter * 0.04)})`, opacity: enter * fadeOut(local, len) }}>
         <div style={{ position: "absolute", inset: 0, borderRadius: 16, overflow: "hidden", background: "white", boxShadow: "0 40px 100px rgba(29,26,23,0.16), 0 0 0 1px rgba(29,26,23,0.07)" }}>
           <div style={{ height: 52, display: "flex", alignItems: "stretch", gap: 26, padding: "0 20px", borderBottom: `1px solid ${line}`, fontFamily: ui }}>
-            <span style={{ alignSelf: "center", fontWeight: 700, fontSize: 18, color: ink, marginRight: 14 }}>RedReports <span style={{ fontWeight: 400, fontSize: 13, color: muted }}>Humans in the loop</span></span>
+            <span style={{ alignSelf: "center", fontWeight: 700, fontSize: 18, color: ink, marginRight: 14 }}>RedReports</span>
             {["Inbox", "Review", "Patients", "Summary"].map((t) => <span key={t} style={{ display: "flex", alignItems: "center", fontSize: 15, color: t === "Review" ? ink : muted, borderBottom: t === "Review" ? `2px solid ${primary}` : "2px solid transparent" }}>{t}</span>)}
             <span style={{ marginLeft: "auto", alignSelf: "center", fontSize: 13, color: muted }}>Synthetic data · Simulated suggestions</span>
           </div>

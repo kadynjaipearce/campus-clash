@@ -29,7 +29,6 @@ export function TopBar() {
               RedReports
             </Link>
           </h1>
-          <p className="text-xs text-muted-foreground">Humans in the loop</p>
         </div>
         <nav aria-label="Main" className="h-full">
           <ul className="flex h-full items-stretch gap-2 sm:gap-4">
