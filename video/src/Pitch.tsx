@@ -509,7 +509,7 @@ function Panel({ f }: { f: number }) {
         </div>
         {signed ? null : (
           <div style={{ display: "flex", gap: 10 }}>
-            {needs ? <>{btn("Acknowledge", "A", decided || Boolean(text), !text)}{btn("Note as incorrectly flagged", "F", false, !text, 13)}</> : btn("Acknowledge", "A", true, false)}
+            {needs ? <>{btn("Acknowledge", "A", decided || Boolean(text), !text)}{btn("Incorrect flag", "F", false, !text)}</> : btn("Acknowledge", "A", true, false)}
           </div>
         )}
       </div>

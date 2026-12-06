@@ -44,7 +44,7 @@ test("the real PDF opens at the flagged result and every result needs a decision
 
   await decide(page, 2, "Gonorrhoea", "Acknowledge");
   await decide(page, 3, "HIV", "Acknowledge");
-  await decide(page, 4, "Syphilis", "Note as incorrectly flagged", "Repeat sample in two weeks as the lab advises.");
+  await decide(page, 4, "Syphilis", "Incorrect flag", "Repeat sample in two weeks as the lab advises.");
   await expect(page.getByText(/· 2 left$/)).toBeVisible();
   await expect(signOff).toBeDisabled();
   await decide(page, 5, "Hepatitis B", "Acknowledge");
