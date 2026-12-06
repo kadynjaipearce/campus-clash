@@ -17,6 +17,17 @@ const report = reports.find((r) => r.id === "annual")!;
 const patient = patientFor(report.id);
 // The reading is real and finishes at once; the scan is paced so an audience can follow it.
 const PAGE_MS = 450;
+// shortcut: plain-English copy for the pitch example, written by hand for an audience of non-doctors.
+const plainContext = {
+  why: "His yearly check-up. He takes tablets for high blood pressure, used to smoke, and his dad had a heart attack at 61.",
+  last: "Blood pressure under control. Kidney function 68 and bad cholesterol 3.9, so he was told to change his diet and come back in a year.",
+  tests: "Kidney function, cholesterol, thyroid and vitamin D.",
+};
+const plainTests: Partial<Record<string, { name: string; means: string }>> = {
+  "eGFR (CKD-EPI 2021)": { name: "Kidney function", means: "How well his kidneys clean his blood. Lower is worse, and his blood pressure tablet can affect the kidneys." },
+  "LDL cholesterol (calculated)": { name: "Bad cholesterol", means: "The kind that clogs arteries. With his dad's heart attack, high cholesterol matters more for him." },
+};
+const trend = (now: string, before: string) => (Number(now) < Number(before) ? "Down" : "Up");
 const THUMB_W = 104;
 
 export function DemoScan() {
@@ -105,9 +116,9 @@ export function DemoScan() {
           </div>
 
           <div className="grid gap-2 text-sm">
-            <p><span className="text-muted-foreground">Why it was ordered:</span> {report.whyOrdered}</p>
-            <p><span className="text-muted-foreground">Last visit, {report.previousVisit.date}:</span> {report.previousVisit.summary}</p>
-            <p><span className="text-muted-foreground">Tests ordered:</span> {report.ordered}</p>
+            <p><span className="text-muted-foreground">Why it was ordered:</span> {plainContext.why}</p>
+            <p><span className="text-muted-foreground">Last check-up, {report.previousVisit.date}:</span> {plainContext.last}</p>
+            <p><span className="text-muted-foreground">Tests ordered:</span> {plainContext.tests}</p>
           </div>
 
           {playing ? (
@@ -132,18 +143,20 @@ export function DemoScan() {
             <div className="grid gap-3">
               <h3 className="text-sm font-semibold">Lines that matter</h3>
               <ul aria-label="Lines that matter" className="grid gap-2">
-                {lines.map((l) => (
-                  <li key={l.label} className="rounded-lg border px-3 py-2 text-sm">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-medium">{l.label}</span>
-                      <span className="text-xs text-muted-foreground">Page {l.page}</span>
-                    </div>
-                    <div>
-                      {l.result} {l.units} <span className="font-medium text-[var(--brand)]">{l.flag}</span>
-                      <span className="text-muted-foreground"> · range {l.reference}{l.before ? ` · was ${l.before.result} on ${l.before.date}` : ""}</span>
-                    </div>
-                  </li>
-                ))}
+                {lines.map((l) => {
+                  const plain = plainTests[l.label];
+                  return (
+                    <li key={l.label} className="grid gap-1 rounded-lg border px-3 py-2 text-sm">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-semibold">{plain?.name ?? l.label}</span>
+                        <span className="font-medium text-[var(--brand)]">{l.flag}</span>
+                      </div>
+                      <p>{l.before ? `${trend(l.result, l.before.result)} from ${l.before.result} to ${l.result} since ${l.before.date}.` : `${l.result} ${l.units}.`}</p>
+                      {plain ? <p className="text-muted-foreground">{plain.means}</p> : null}
+                      <p className="text-xs text-muted-foreground">On the report: {l.label}, {l.result} {l.units}, range {l.reference}, page {l.page}</p>
+                    </li>
+                  );
+                })}
               </ul>
               <Link href={`/review?report=${report.id}`} className={buttonVariants({ className: "h-11" })}>Open the review</Link>
             </div>

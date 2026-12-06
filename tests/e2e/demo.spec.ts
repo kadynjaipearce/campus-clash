@@ -14,11 +14,11 @@ test("the demo shows Marcus and his report, scans it on play, then opens his rev
   await expect(page.getByText("Read every page.")).toBeVisible({ timeout: 15_000 });
   const lines = page.getByRole("list", { name: "Lines that matter" }).getByRole("listitem");
   await expect(lines).toHaveCount(2);
-  await expect(lines.nth(0)).toContainText("eGFR (CKD-EPI 2021)");
-  await expect(lines.nth(0)).toContainText("54 mL/min/1.73m2 Low");
-  await expect(lines.nth(0)).toContainText("was 68 on 28 Nov 2025");
-  await expect(lines.nth(1)).toContainText("LDL cholesterol (calculated)");
-  await expect(lines.nth(1)).toContainText("was 3.9 on 28 Nov 2025");
+  await expect(lines.nth(0)).toContainText("Kidney function");
+  await expect(lines.nth(0)).toContainText("Down from 68 to 54 since 28 Nov 2025.");
+  await expect(lines.nth(0)).toContainText("On the report: eGFR (CKD-EPI 2021), 54 mL/min/1.73m2, range > 60, page 6");
+  await expect(lines.nth(1)).toContainText("Bad cholesterol");
+  await expect(lines.nth(1)).toContainText("Up from 3.9 to 4.9 since 28 Nov 2025.");
   await expect(page.getByText("Page 6 · flagged")).toBeVisible();
 
   await page.getByRole("link", { name: "Open the review" }).click();
