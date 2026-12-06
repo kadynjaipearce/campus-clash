@@ -39,7 +39,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
   const patient = patientFor(report.id);
   const [activeId, setActiveId] = useState(() => firstOpen(report, {}).id);
   const [focusTick, setFocusTick] = useState(0);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(0.8);
   const [pageInfo, setPageInfo] = useState({ page: 1, total: 1 });
   const [full, setFull] = useState(false);
   const [showContext, setShowContext] = useState(false);
