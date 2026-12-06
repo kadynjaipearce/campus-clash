@@ -28,6 +28,27 @@ describe("readRows", () => {
   });
 });
 
+describe("readRows on other labs' layouts", () => {
+  // As in testing.com's published CBC sample report: ranges with no spaces round the dash, and a critical flag "L**".
+  const cbc = [
+    "Test", "Normal", "Abnormal", "Flag", "Units", "Reference Range", "COMPLETE BLOOD COUNT",
+    "White Blood Cell (WBC)", "6.9", "K/mcL", "4.8-10.8",
+    "Hemoglobin (HB/Hgb))", "6.5", "L**", "g/dL", "14.0-18.0",
+    "Mean Cell Volume (MCV)", "109.6", "H", "fL", "80-100",
+    "Monocyte (Mono)", "8", "%", "0-10",
+    "Collection Date/Time:", "02/10/14", "14:30",
+  ];
+
+  it("reads ranges written without spaces, and keeps the lab's own flag", () => {
+    expect(readRows([cbc])).toEqual([
+      { page: 1, label: "White Blood Cell (WBC)", result: "6.9", units: "K/mcL", reference: "4.8-10.8" },
+      { page: 1, label: "Hemoglobin (HB/Hgb))", result: "6.5", flag: "L**", units: "g/dL", reference: "14.0-18.0" },
+      { page: 1, label: "Mean Cell Volume (MCV)", result: "109.6", flag: "H", units: "fL", reference: "80-100" },
+      { page: 1, label: "Monocyte (Mono)", result: "8", units: "%", reference: "0-10" },
+    ]);
+  });
+});
+
 describe("linesThatMatter", () => {
   it("keeps only flagged results from this report and adds the latest earlier value", () => {
     expect(linesThatMatter(readRows([page6, page9]))).toEqual([

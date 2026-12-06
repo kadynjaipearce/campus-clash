@@ -6,7 +6,8 @@ export type LabRow = { page: number; label: string; result: string; flag?: strin
 export type LineThatMatters = LabRow & { before?: { date: string; result: string } };
 
 const isNumber = (s: string) => /^-?\d[\d.]*$/.test(s);
-const isReference = (s: string) => /^([<>]\s?\d|\d[\d.]*\s-\s\d)/.test(s);
+// "< 3.5", "> 60", "135 - 145", or "4.8-10.8" as other labs print it.
+const isReference = (s: string) => /^([<>]\s?\d|\d[\d.]*\s?-\s?\d)/.test(s);
 // Earlier results are listed as "eGFR, 28 Nov 2025".
 const dated = /^(.+), (\d{1,2} [A-Z][a-z]{2} \d{4})$/;
 
