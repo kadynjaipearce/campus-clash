@@ -71,8 +71,6 @@ function Backdrop({ children }: { children?: ReactNode }) {
 
 // Headline: Inter, heavy and tight, like the app's page titles.
 const outlined = (size: number): CSSProperties => ({ fontFamily: ui, fontWeight: 800, fontSize: size, lineHeight: 1.05, letterSpacing: -size * 0.035, color: ink });
-// Eyebrow label: small, red, tracked.
-const tag: CSSProperties = { fontFamily: ui, fontWeight: 600, fontSize: 22, letterSpacing: "0.08em", textTransform: "uppercase", color: brand };
 // The app's logo mark: a red rounded square with a document icon.
 const Logo = ({ size }: { size: number }) => (
   <span style={{ width: size, height: size, borderRadius: size * 0.25, background: primary, display: "inline-grid", placeItems: "center", flexShrink: 0 }}>
@@ -566,50 +564,38 @@ function Conflict({ len }: { len: number }) {
 
 function Learn({ len }: { len: number }) {
   const f = useCurrentFrame();
-  const Y = 450;
   const edit = pop(f, 4, 15);
-  const wire = ramp(f, 22, 50);
-  const ai = pop(f, 44, 12);
-  const better = pop(f, 74, 13);
-  const shield = pop(f, 106, 12);
-  const hide = ramp(f, 116, 136);
-  const trip = ramp(f, 140, 178);
-  const glow = 0.5 + 0.5 * Math.sin(f / 5);
+  const flow = ramp(f, 24, 46);
+  const ai = pop(f, 30, 13);
+  const next = pop(f, 60, 14);
+  const hide = ramp(f, 104, 124);
+  const lock = pop(f, 112, 13);
   const redact = (text: string, w: number) => (
     <span style={{ position: "relative", display: "inline-block" }}>
       <span style={{ opacity: 1 - hide }}>{text}</span>
-      <span style={{ position: "absolute", left: 0, top: "18%", height: "64%", width: w * hide, borderRadius: 4, background: ink }} />
+      <span style={{ position: "absolute", left: 0, top: "16%", height: "68%", width: w * hide, borderRadius: 5, background: ink }} />
     </span>
   );
   return (
     <Backdrop>
       <AbsoluteFill style={{ opacity: fadeOut(f, len), fontFamily: ui, color: ink }}>
-        <svg width={1920} height={1080} style={{ position: "absolute" }}>
-          <line x1={640} y1={Y} x2={1430} y2={Y} stroke={line} strokeWidth={4} strokeDasharray="10 12" />
-          <line x1={640} y1={Y} x2={640 + 790 * wire} y2={Y} stroke={brand} strokeWidth={4} />
-        </svg>
-        <div style={{ ...card, position: "absolute", left: 120, top: Y - 150, width: 520, padding: "24px 26px", opacity: edit, transform: `translateX(${(1 - edit) * -40}px)` }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 20, fontWeight: 600, color: primary }}><Icon d={icon.userCheck} size={20} color={primary} />Doctor's edit</div>
-          <div style={{ fontSize: 22, color: muted, marginTop: 10 }}>{redact("Marcus Bell", 130)} · {redact("51", 26)} · blood test</div>
-          <div style={{ fontSize: 24, lineHeight: 1.45, marginTop: 12 }}>
-            <span style={{ textDecoration: "line-through", color: muted }}>review his medicines.</span>
-            <div style={{ fontWeight: 600 }}>see him in two weeks.</div>
+        <div style={{ ...card, position: "absolute", left: 960 - 440, top: 130, width: 880, padding: "26px 30px", opacity: edit, transform: `translateY(${(1 - edit) * 24}px)` }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 20, fontWeight: 600, color: muted }}><Icon d={icon.userCheck} size={20} color={muted} /><span>Doctor's edit · {redact("Marcus Bell", 116)}, {redact("51", 24)}</span></span>
+            <span style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 12px", borderRadius: 99, background: soft, fontSize: 17, fontWeight: 600, opacity: lock, transform: `scale(${0.85 + 0.15 * lock})` }}><Icon d={icon.lock} size={16} color={ink} />Name and personal details removed</span>
+          </div>
+          <div style={{ fontSize: 30, lineHeight: 1.4, marginTop: 14 }}>
+            Repeat the test with a urine check and <span style={{ textDecoration: "line-through", color: "#A3A3A3" }}>review his medicines</span> <span style={{ fontWeight: 600, background: "#FEF2F2", borderRadius: 6, padding: "0 6px" }}>see him in two weeks.</span>
           </div>
         </div>
-        <div style={{ position: "absolute", left: 960 - 60, top: Y - 60, width: 120, height: 120, borderRadius: 99, background: "white", boxShadow: `0 0 0 4px ${ink}, 0 14px 30px rgba(29,26,23,0.14)`, display: "grid", placeItems: "center", opacity: shield, transform: `scale(${shield})` }}>
-          <Icon d={icon.lock} size={50} color={ink} stroke={2} />
+        <div style={{ position: "absolute", left: 958, top: 300, width: 4, height: 130 * flow, borderRadius: 2, background: brand }} />
+        <div style={{ position: "absolute", left: 960 - 150, top: 440, width: 300, height: 64, borderRadius: 99, background: "#FEF2F2", boxShadow: `0 0 0 2px ${brand}`, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, fontSize: 22, fontWeight: 600, color: primary, opacity: ai, transform: `scale(${0.8 + 0.2 * ai})` }}>
+          <Icon d={icon.sparkles} size={22} color={brand} />AI learns the edit
         </div>
-        <div style={{ position: "absolute", left: 960 - 220, width: 440, top: Y + 82, textAlign: "center", fontSize: 26, fontWeight: 600, opacity: shield }}>Names and personal details removed</div>
-        {trip > 0 && trip < 1 ? (
-          <div style={{ position: "absolute", left: 640 + 790 * trip - 50, top: Y - 22, width: 100, height: 44, borderRadius: 10, background: trip < 0.4 ? primary : ink, color: "white", display: "grid", placeItems: "center", fontSize: 16, fontWeight: 600 }}>{trip < 0.4 ? "Edit" : "Edit ███"}</div>
-        ) : null}
-        <div style={{ position: "absolute", left: 1500 - 80, top: Y - 80, width: 160, height: 160, borderRadius: 99, background: "#FEF2F2", boxShadow: `0 0 0 4px ${brand}, 0 0 0 ${10 + glow * 10}px rgba(220,38,38,${0.08 + 0.08 * glow})`, display: "grid", placeItems: "center", opacity: ai, transform: `scale(${ai})` }}>
-          <Icon d={icon.sparkles} size={70} color={brand} stroke={1.8} />
-        </div>
-        <div style={{ position: "absolute", left: 1500 - 220, width: 440, top: Y - 150, textAlign: "center", fontSize: 26, fontWeight: 600, opacity: ai }}>AI learns from the edit</div>
-        <div style={{ ...card, position: "absolute", left: 1500 - 240, top: Y + 110, width: 480, padding: "18px 22px", opacity: better, transform: `translateY(${(1 - better) * 20}px)` }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 18, fontWeight: 600, color: green }}><Icon d={icon.check} size={18} color={green} stroke={3} />Next draft, closer to the doctor's</div>
-          <div style={{ fontSize: 21, marginTop: 6, lineHeight: 1.4 }}>Repeat the test with a urine check and see the patient in two weeks.</div>
+        <div style={{ position: "absolute", left: 958, top: 504, width: 4, height: 56 * ramp(f, 50, 62), borderRadius: 2, background: brand }} />
+        <div style={{ ...card, position: "absolute", left: 960 - 440, top: 570, width: 880, padding: "22px 30px", opacity: next, transform: `translateY(${(1 - next) * 20}px)` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 20, fontWeight: 600, color: green }}><Icon d={icon.check} size={20} color={green} stroke={3} />Next draft, closer to what the doctor writes</div>
+          <div style={{ fontSize: 28, lineHeight: 1.4, marginTop: 10 }}>Repeat the test with a urine check and see the patient in two weeks.</div>
         </div>
       </AbsoluteFill>
       <Voice clip={vo.learn} at={4} />
@@ -621,14 +607,14 @@ function Learn({ len }: { len: number }) {
 
 function Close() {
   const f = useCurrentFrame();
-  const title = pop(f, 4, 12);
+  const title = pop(f, 4, 18);
+  const lineIn = ramp(f, 22, 36);
   return (
     <Backdrop>
-      <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", textAlign: "center" }}>
-        <div style={{ ...outlined(150), display: "flex", alignItems: "center", gap: 36, opacity: title, transform: `scale(${0.85 + 0.15 * title})` }}><Logo size={140} /><span><span style={{ color: brand }}>Red</span>Reports</span></div>
-        <div style={{ ...tag, fontSize: 28, marginTop: 22, opacity: ramp(f, 18, 28) }}>Humans in the loop</div>
+      <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", textAlign: "center", fontFamily: ui }}>
+        <div style={{ ...outlined(150), display: "flex", alignItems: "center", gap: 36, opacity: title, transform: `scale(${0.94 + 0.06 * title})` }}><Logo size={140} /><span><span style={{ color: brand }}>Red</span>Reports</span></div>
+        <div style={{ fontSize: 40, fontWeight: 500, color: muted, marginTop: 26, opacity: lineIn, transform: `translateY(${(1 - lineIn) * 10}px)` }}>Lab results, read in context.</div>
       </AbsoluteFill>
-      <div style={{ position: "absolute", bottom: 0, left: 0, height: 10, width: `${ramp(f, 4, 85) * 100}%`, background: brand }} />
       <Sound clip={vo.close} at={4} />
     </Backdrop>
   );
