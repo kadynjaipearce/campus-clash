@@ -4,3 +4,6 @@ allowBuilds:
   prisma: true
   sharp: true
   unrs-resolver: true
+permissions:
+  '@supabase/server':
+    skills: true
