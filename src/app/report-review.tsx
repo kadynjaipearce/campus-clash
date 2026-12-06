@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize, MessageSquareText, Minimize, Minus, PanelLeftClose, PanelLeftOpen, Plus, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -10,7 +10,10 @@ import { clinicalNotes, type Item } from "./note-checks";
 import { patientFor } from "./patient-fixtures";
 import { PdfPages, decisionMarks, markStates, tint, type Mark, type MarkState, type Selection } from "./pdf-pages";
 import { reports, type Report } from "./report-fixtures";
+import { suggestFor } from "./review/actions";
 import { setReview, useReview, type Decided, type Decision, type LineNote } from "./review-store";
+
+const { acknowledged: MarkAck, "follow-up": MarkFollow, corrected: MarkFix } = decisionMarks;
 import { byPriority, itemsOf, key, openItems } from "./triage";
 
 const btn = "h-auto min-h-11 whitespace-normal transition-none";
@@ -31,14 +34,14 @@ const marksByReport = new Map(reports.map((report) => [report.id, itemsOf(report
 
 export function ReportReview({ initialReport }: { initialReport?: string }) {
   const shell = useRef<HTMLElement>(null);
-  const { decisions, signed, notes } = useReview();
+  const { decisions, signed, notes: lineNotes } = useReview();
   const [reportId, setReportId] = useState(reports.some((r) => r.id === initialReport) ? initialReport! : byPriority[0].id);
   const report = reports.find((r) => r.id === reportId) ?? byPriority[0];
   const items = itemsOf(report);
   const patient = patientFor(report.id);
   const [activeId, setActiveId] = useState(() => firstOpen(report, {}).id);
   const [focusTick, setFocusTick] = useState(0);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(0.8);
   const [pageInfo, setPageInfo] = useState({ page: 1, total: 1 });
   const [full, setFull] = useState(false);
   const [showContext, setShowContext] = useState(false);
@@ -47,7 +50,10 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
   const [focusNote, setFocusNote] = useState<{ id: string; tick: number } | null>(null);
-  const reportNotes = notes[report.id] ?? [];
+  const reportNotes = lineNotes[report.id] ?? [];
+  const [navOpen, setNavOpen] = useState(true);
+  // Model suggestions per report, fetched once each. Until they arrive (or with no key) the fixture text shows.
+  const [drafted, setDrafted] = useState<Partial<Record<string, Partial<Record<string, string>>>>>({});
 
   const todo = openItems(report, decisions);
   const isSigned = Boolean(signed[report.id]);
@@ -61,6 +67,8 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
   const needsNote = needsReasoning(active) && !draft.trim();
   const canSign = !isSigned && todo.length === 0;
   const decided = Object.fromEntries(items.flatMap((f) => { const d = decisions[key(report.id, f.id)]; return d ? [[f.id, d.choice]] : []; }));
+  // Notes on the document: saved reasoning, and the live draft for the item being reviewed.
+  const noteTexts = Object.fromEntries(items.flatMap((f) => { const text = f.id === active.id && !isSigned ? draft : decisions[key(report.id, f.id)]?.note; return text?.trim() ? [[f.id, text]] : []; }));
   // The first sentence of a result's reason says how it was matched, the rest says what matters.
   const [matchedBy, ...why] = active.reason.split(/(?<=\.) /);
   const noteSentences = (clinicalNotes[report.id] ?? "").split(/(?<=\.) /);
@@ -138,7 +146,15 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
     select(items[(index + step + items.length) % items.length].id);
   }
 
-  const useSuggestion = () => { if (active.suggestion) setDrafts((d) => ({ ...d, [activeKey]: active.suggestion ?? "" })); };
+  useEffect(() => {
+    if (drafted[report.id]) return;
+    let live = true;
+    suggestFor({ reportId: report.id }).then((s) => { if (live) setDrafted((d) => ({ ...d, [report.id]: s })); }, () => undefined);
+    return () => { live = false; };
+  }, [report.id, drafted]);
+
+  const suggestion = drafted[report.id]?.[active.id] ?? active.suggestion;
+  const useSuggestion = () => { if (suggestion) setDrafts((d) => ({ ...d, [activeKey]: suggestion })); };
 
   // Keyboard shortcuts for fast review. The ref keeps the window listener on the latest state.
   const onKey = useRef<(e: KeyboardEvent) => void>(() => undefined);
@@ -179,36 +195,49 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
 
   const choices: Record<Decision, { text: string; key: string }> = {
     acknowledged: { text: isNote ? "Note stands" : "Acknowledge", key: "A" },
-    "follow-up": { text: "Follow up", key: "F" },
+    "follow-up": { text: "Note as Incorrectly Flagged", key: "F" },
     corrected: { text: "Correct note", key: "C" },
   };
   const pick = (choice: Decision, primary: boolean) => (
-    <Button type="button" className={`${btn} h-12 justify-between text-base`} variant={(current ? current.choice === choice : primary && !needsNote) ? "default" : "outline"} aria-pressed={current?.choice === choice} aria-keyshortcuts={choices[choice].key} disabled={needsNote} onClick={() => decide(choice)}>
+    <Button type="button" className={`${btn} h-12 justify-between text-xs`} variant={(current ? current.choice === choice : primary && !needsNote) ? "default" : "outline"} aria-pressed={current?.choice === choice} aria-keyshortcuts={choices[choice].key} disabled={needsNote} onClick={() => decide(choice)}>
       {choices[choice].text}<Kbd>{choices[choice].key}</Kbd>
     </Button>
   );
   const clamp = showContext ? "" : "line-clamp-1";
 
   return (
-    <section ref={shell} aria-labelledby="report-title" className="grid min-h-0 flex-1 bg-background lg:grid-cols-[15rem_minmax(0,1fr)_23rem]">
+    <section ref={shell} aria-labelledby="report-title" className={`grid min-h-0 flex-1 bg-background ${navOpen ? "lg:grid-cols-[15rem_minmax(0,1fr)_23rem]" : "lg:grid-cols-[3.5rem_minmax(0,1fr)_23rem]"}`}>
       <h2 id="report-title" className="sr-only">Review</h2>
 
-      <nav aria-label="Reports" className="min-w-0 overflow-auto border-b border-border p-3 lg:border-r lg:border-b-0">
-        <p className={`${label} px-1 pb-2`}>{unsigned ? `Most urgent first · ${unsigned} to sign off` : "All reports signed off"}</p>
-        <ul className="grid gap-1">
-          {byPriority.map((r) => {
-            const open = openItems(r, decisions).length;
-            return (
-              <li key={r.id}>
-                <Button type="button" variant={r.id === report.id ? "secondary" : "ghost"} aria-pressed={r.id === report.id} className={`${btn} w-full flex-col items-stretch gap-0.5 px-3 py-2 text-start`} onClick={() => openReport(r.id)}>
-                  <span className="flex justify-between gap-2"><span className="font-semibold">{r.title}</span><span className="shrink-0 text-xs font-normal tabular-nums whitespace-nowrap text-muted-foreground">{signed[r.id] ? "Signed off" : open ? `${open} to review` : "Ready to sign"}</span></span>
-                  <span className="text-xs font-normal text-muted-foreground">{patientFor(r.id)?.name ?? r.patient}</span>
-                  {signed[r.id] ? null : <span className="text-xs font-medium">{r.urgency}</span>}
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
+      <nav aria-label="Reports" className="flex min-h-0 min-w-0 flex-col border-b border-border lg:border-r lg:border-b-0">
+        <div className="flex items-center gap-2 p-2 lg:flex-col lg:items-stretch">
+          <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 transition-none" aria-expanded={navOpen} aria-controls={navOpen ? "reports-list" : undefined} aria-label={navOpen ? "Collapse reports" : "Expand reports"} onClick={() => setNavOpen((v) => !v)}>
+            {navOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
+          </Button>
+          {navOpen ? (
+            <p className={`${label} min-w-0 truncate px-1 pb-1`}>{unsigned ? `Most urgent first · ${unsigned} to sign off` : "All reports signed off"}</p>
+          ) : (
+            <span aria-hidden className="mx-auto rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium tabular-nums">{unsigned}</span>
+          )}
+        </div>
+        {navOpen ? (
+          <ul id="reports-list" aria-label="Reports list" className="grid min-h-0 flex-1 content-start gap-1 overflow-auto p-2 pt-0">
+            {byPriority.map((r) => {
+              const open = openItems(r, decisions).length;
+              return (
+                <li key={r.id}>
+                  <Button type="button" variant={r.id === report.id ? "secondary" : "ghost"} aria-pressed={r.id === report.id} className={`${btn} w-full flex-col items-stretch gap-0.5 px-3 py-2 text-start`} onClick={() => openReport(r.id)}>
+                    <span className="flex w-full justify-between gap-2">
+                      <span className="truncate font-semibold">{r.title}</span>
+                      <span className="shrink-0 text-xs font-normal tabular-nums whitespace-nowrap text-muted-foreground">{signed[r.id] ? "Signed off" : open ? `${open} to review` : "Ready to sign"}</span>
+                    </span>
+                    <span className="w-full truncate text-xs font-normal text-muted-foreground">{patientFor(r.id)?.name ?? r.patient}</span>
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
       </nav>
 
       <div className="flex h-[80dvh] min-h-0 min-w-0 flex-col lg:h-auto">
@@ -219,10 +248,11 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
             <p className={`${label} pb-2`}>Highlight colours</p>
             <ul className="grid gap-1.5">
               {Object.values(markStates).map((m) => <li key={m.label} className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: m.color }} />{m.label}</li>)}
-              <li className="flex items-center gap-2"><span className="w-3 text-center">{decisionMarks.acknowledged}</span>Acknowledged</li>
-              <li className="flex items-center gap-2"><span className="w-3 text-center">{decisionMarks["follow-up"]}</span>Follow up</li>
-              <li className="flex items-center gap-2"><span className="w-3 text-center">{decisionMarks.corrected}</span>Note corrected</li>
-              <li className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: "var(--brand)" }} />Your note</li>
+              <li className="flex items-center gap-2"><MarkAck aria-hidden className="size-3.5" strokeWidth={3} />Acknowledged</li>
+              <li className="flex items-center gap-2"><MarkFollow aria-hidden className="size-3.5" strokeWidth={3} />Follow up</li>
+              <li className="flex items-center gap-2"><MarkFix aria-hidden className="size-3.5" strokeWidth={3} />Note corrected</li>
+              <li className="flex items-center gap-2"><MessageSquareText aria-hidden className="size-3.5" strokeWidth={2.5} />Your note, hover to read</li>
+              <li className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: "var(--brand)" }} />Your note on a line</li>
             </ul>
           </div>
           <Button type="button" variant="ghost" size="icon" className="size-11 transition-none" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}><Minus /></Button>
@@ -241,7 +271,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
           </div>
         ) : null}
         <div className="min-h-0 flex-1">
-          <PdfPages key={report.file} file={report.file} zoom={zoom} marks={marksByReport.get(report.id) ?? []} notes={reportNotes} selection={selection} focusNote={focusNote} activeId={activeId} decided={decided} focusTick={focusTick} onSelect={select} onSelectLines={setSelection} onPage={onPage} />
+          <PdfPages key={report.file} file={report.file} zoom={zoom} marks={marksByReport.get(report.id) ?? []} activeId={activeId} decided={decided} notes={noteTexts} lineNotes={reportNotes} selection={selection} focusNote={focusNote} focusTick={focusTick} onSelect={select} onSelectLines={setSelection} onPage={onPage} />
         </div>
       </div>
 
@@ -333,10 +363,9 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
         {isSigned ? null : (
           <div className="grid gap-2 border-t border-border p-3">
             <Label htmlFor="reasoning">{isNote ? "What is right, and why" : "Your reasoning"}{needsReasoning(active) ? "" : " (optional)"}</Label>
-            {/* TODO(llm): replace the fixture suggestion with reasoning from the model. */}
-            {active.suggestion && draft !== active.suggestion ? (
+            {suggestion && draft !== suggestion ? (
               <button type="button" aria-keyshortcuts="U" onClick={useSuggestion} className="flex min-h-11 items-start gap-2 rounded-md border border-dashed border-border p-2 text-start text-sm text-muted-foreground hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                <span className="line-clamp-1 flex-1"><span className="font-medium text-foreground">Use suggestion: </span>{active.suggestion}</span><Kbd>U</Kbd>
+                <span className="line-clamp-3 flex-1"><span className="font-medium text-foreground">Use suggestion: </span>{suggestion}</span><Kbd>U</Kbd>
               </button>
             ) : null}
             <Textarea id="reasoning" value={draft} onChange={(e) => setDrafts((d) => ({ ...d, [activeKey]: e.target.value }))} placeholder={isNote ? "The correction, or why the note stands" : active.flag ? "Why you made this call" : "Add a note if needed"} className="min-h-11 max-h-32" />

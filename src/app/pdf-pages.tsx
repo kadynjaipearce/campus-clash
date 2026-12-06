@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import { ArrowRight, Check, MessageSquareText, PencilLine } from "lucide-react";
 import type { LineNote } from "./review-store";
 
 // Red means the lab flagged the result, green means no flag, violet means the report contradicts the clinician's note.
@@ -12,7 +13,7 @@ export const markStates: Record<MarkState, { color: string; label: string }> = {
   normal: { color: "var(--mark-normal)", label: "No lab flag" },
   note: { color: "var(--mark-note)", label: "Conflicts with your note" },
 };
-export const decisionMarks = { acknowledged: "✓", "follow-up": "→", corrected: "✎" } as const;
+export const decisionMarks = { acknowledged: Check, "follow-up": ArrowRight, corrected: PencilLine } as const;
 export const tint = (state: MarkState, pct: number) => `color-mix(in oklab, ${markStates[state].color} ${pct}%, transparent)`;
 
 export type Mark = { id: string; anchor: string; lines: number; n: number; text: string; state: MarkState };
@@ -28,7 +29,8 @@ type Props = {
   file: string;
   zoom: number;
   marks: readonly Mark[];
-  notes: readonly LineNote[];
+  notes: Partial<Record<string, string>>;
+  lineNotes: readonly LineNote[];
   selection: Selection | null;
   focusNote: { id: string; tick: number } | null;
   activeId: string;
@@ -39,7 +41,7 @@ type Props = {
   onPage: (page: number, total: number) => void;
 };
 
-export function PdfPages({ file, zoom, marks, notes, selection, focusNote, activeId, decided, focusTick, onSelect, onSelectLines, onPage }: Props) {
+export function PdfPages({ file, zoom, marks, notes, lineNotes, selection, focusNote, activeId, decided, focusTick, onSelect, onSelectLines, onPage }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
   const [doc, setDoc] = useState<PDFDocumentProxy>();
@@ -202,7 +204,7 @@ export function PdfPages({ file, zoom, marks, notes, selection, focusNote, activ
       <div className="mx-auto grid w-max gap-4">
         {layout.map((p, i) => {
           const page = i + 1;
-          const highlights = notes.filter((n) => n.page === page);
+          const highlights = lineNotes.filter((n) => n.page === page);
           const band = (first: number, last: number) => {
             const start = p.lines[first];
             const finish = p.lines[Math.min(last, p.lines.length - 1)];
@@ -231,10 +233,31 @@ export function PdfPages({ file, zoom, marks, notes, selection, focusNote, activ
                 const state = b.state;
                 const choice = decided[b.id];
                 const on = activeId === b.id;
+                const Icon = choice ? decisionMarks[choice] : null;
                 return (
                 <button key={b.id} type="button" data-mark={b.id} data-state={state} data-page-index={page} data-line={b.line} aria-label={`Highlight ${b.n}: ${b.text}${choice ? ` Decided: ${choice}.` : ""}`} onClick={() => onSelect(b.id)} className="absolute z-10 rounded-[3px] transition-none" style={{ left: b.left, top: b.top, width: b.width, height: b.height, background: on ? tint(state, 22) : "transparent", borderLeft: `3px solid ${markStates[state].color}`, boxShadow: on ? `0 0 0 1.5px ${markStates[state].color}` : undefined }}>
-                  <span className={`pointer-events-none absolute top-1/2 grid -translate-y-1/2 place-items-center rounded-full font-semibold ${choice ? "text-white" : "bg-white text-[#1D1A17]"}`} style={{ ...badge(b.height), left: -badge(b.height).width - 3, background: choice ? markStates[state].color : undefined, boxShadow: `0 0 0 ${on ? 2 : 1.5}px ${markStates[state].color}` }}>{choice ? decisionMarks[choice] : b.n}</span>
+                  <span className={`pointer-events-none absolute top-1/2 grid -translate-y-1/2 place-items-center rounded-full font-semibold ${choice ? "text-white" : "bg-white text-[#1D1A17]"}`} style={{ ...badge(b.height), left: -badge(b.height).width - 3, background: choice ? markStates[state].color : undefined, boxShadow: `0 0 0 ${on ? 2 : 1.5}px ${markStates[state].color}` }}>{Icon ? <Icon aria-hidden className="size-[65%]" strokeWidth={3} /> : b.n}</span>
                 </button>
+                );
+              })}
+              {p.boxes.filter((b) => notes[b.id]).map((b) => {
+                const color = markStates[b.state].color;
+                const label = `Note on highlight ${b.n}: ${notes[b.id]}`;
+                if (b.id !== activeId) {
+                  // Other notes fold to an icon at the end of their highlight so they never cover the report.
+                  return (
+                    <button key={b.id} type="button" aria-label={label} title={notes[b.id]} onClick={() => onSelect(b.id)} className="absolute z-10 grid -translate-y-1/2 place-items-center rounded-full bg-white transition-none focus-visible:outline-2 focus-visible:outline-ring" style={{ ...badge(b.height), top: b.top + b.height / 2, left: b.left + b.width + 3, color, boxShadow: `0 0 0 1.5px ${color}` }}>
+                      <MessageSquareText aria-hidden className="size-[65%]" strokeWidth={2.5} />
+                    </button>
+                  );
+                }
+                const Icon = decided[b.id] ? decisionMarks[decided[b.id]!] : MessageSquareText;
+                // The note being written opens under the right end of its highlight.
+                return (
+                  <div key={b.id} role="note" aria-label={label} className="absolute z-10 flex items-start gap-1.5 rounded-md bg-white px-2 py-1.5 text-xs leading-snug text-[#1D1A17] shadow-md" style={{ top: b.top + b.height + 4, right: 24 * scale, width: Math.min(260, p.w * 0.45), border: `1px solid ${tint(b.state, 45)}` }}>
+                    <Icon aria-hidden className="mt-px size-3.5 shrink-0" strokeWidth={2.5} style={{ color }} />
+                    <span className="line-clamp-4 whitespace-pre-line">{notes[b.id]}</span>
+                  </div>
                 );
               })}
             </div>

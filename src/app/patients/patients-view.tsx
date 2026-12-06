@@ -14,6 +14,8 @@ export function PatientsView() {
   const { signed } = useReview();
   const [filter, setFilter] = useState<(typeof filters)[number]>("Pending");
   const pendingOf = (reportIds: readonly string[]) => reportIds.filter((id) => !signed[id]);
+  // A row opens the first report still to review, or the patient's first report when all are done.
+  const firstReportOf = (reportIds: readonly string[]) => pendingOf(reportIds)[0] ?? reportIds[0];
   const visible = patients
     .filter((p) => filter === "All patients" || pendingOf(p.reportIds).length > 0)
     .toSorted((a, b) => pendingOf(b.reportIds).length - pendingOf(a.reportIds).length);
@@ -23,7 +25,7 @@ export function PatientsView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="patients-title" className="text-2xl font-semibold tracking-tight">Patients</h2>
-          <p className="text-sm text-muted-foreground">{visible.length} {visible.length === 1 ? "patient" : "patients"} shown · reports waiting to be checked first</p>
+          <p className="text-sm text-muted-foreground">{visible.length} {visible.length === 1 ? "patient" : "patients"} shown · reports to review first</p>
         </div>
         <fieldset aria-label="Patient filter" className="flex gap-1">
           {filters.map((item) => (
@@ -43,18 +45,23 @@ export function PatientsView() {
         <TableBody>
           {visible.map((p) => {
             const pending = pendingOf(p.reportIds);
+            const first = firstReportOf(p.reportIds);
             return (
-              <TableRow key={p.id}>
+              <TableRow key={p.id} className={first ? "relative cursor-pointer hover:bg-muted focus-within:bg-muted" : undefined}>
                 <TableCell>
-                  <p className="font-medium">{p.name}</p>
+                  <p className="font-medium">
+                    {first ? (
+                      <Link href={`/review?report=${first}`} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring after:absolute after:inset-0">{p.name}</Link>
+                    ) : p.name}
+                  </p>
                   <p className="text-xs text-muted-foreground">{p.id} · {p.sex}, {p.age}</p>
                 </TableCell>
                 <TableCell>
                   {p.reportIds.length ? p.reportIds.map((id) => (
-                    <Link key={id} href={`/review?report=${id}`} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{reports.find((r) => r.id === id)?.title}</Link>
+                    <Link key={id} href={`/review?report=${id}`} className="relative z-10 inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{reports.find((r) => r.id === id)?.title}</Link>
                   )) : <span className="text-muted-foreground">None</span>}
                 </TableCell>
-                <TableCell className={pending.length ? "" : "text-muted-foreground"}>{pending.length ? `${pending.length} to check` : "Up to date"}</TableCell>
+                <TableCell className={pending.length ? "" : "text-muted-foreground"}>{pending.length ? `${pending.length} ${pending.length === 1 ? "report" : "reports"} to review` : "Up to date"}</TableCell>
               </TableRow>
             );
           })}

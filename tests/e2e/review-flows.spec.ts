@@ -38,7 +38,8 @@ test("the key popover explains highlight colours and decision marks", async ({ p
   await expect(key).toBeHidden();
   await page.getByRole("button", { name: "Key" }).click();
   await expect(key).toBeVisible();
-  await expect(key.getByRole("listitem")).toHaveText(["Lab flag", "No lab flag", "Conflicts with your note", "✓Acknowledged", "→Follow up", "✎Note corrected", "Your note"]);
+  await expect(key.getByRole("listitem")).toHaveText(["Lab flag", "No lab flag", "Conflicts with your note", "Acknowledged", "Follow up", "Note corrected", "Your note, hover to read", "Your note on a line"]);
+  await expect(key.getByRole("listitem").locator("svg")).toHaveCount(4);
   await page.keyboard.press("Escape");
   await expect(key).toBeHidden();
 });
@@ -47,9 +48,9 @@ test("zoom steps by 20% within its limits", async ({ page }) => {
   await page.goto("/review?report=blood");
   const zoomIn = page.getByRole("button", { name: "Zoom in" });
   const zoomOut = page.getByRole("button", { name: "Zoom out" });
-  await expect(page.getByText("100%", { exact: true })).toBeVisible();
+  await expect(page.getByText("80%", { exact: true })).toBeVisible();
   await zoomIn.click();
-  await expect(page.getByText("120%", { exact: true })).toBeVisible();
+  await expect(page.getByText("100%", { exact: true })).toBeVisible();
   for (let i = 0; i < 6; i++) await zoomOut.click();
   await expect(page.getByText("60%", { exact: true })).toBeVisible();
 });
@@ -80,12 +81,12 @@ test("a decision can be changed until sign-off, then the report is read only", a
   const results = page.getByRole("list", { name: "Results" });
   await results.getByRole("button", { name: /^Result 1: Diagnosis/ }).click();
   await expect(group.getByRole("button", { name: "Acknowledge" })).toHaveAttribute("aria-pressed", "true");
-  await group.getByRole("button", { name: "Follow up" }).click();
+  await group.getByRole("button", { name: "Note as Incorrectly Flagged" }).click();
   await results.getByRole("button", { name: /^Result 1: Diagnosis/ }).click();
-  await expect(group.getByRole("button", { name: "Follow up" })).toHaveAttribute("aria-pressed", "true");
+  await expect(group.getByRole("button", { name: "Note as Incorrectly Flagged" })).toHaveAttribute("aria-pressed", "true");
   await expect(group.getByRole("button", { name: "Acknowledge" })).toHaveAttribute("aria-pressed", "false");
   // The filled primary colour follows the choice, not the default action.
-  await expect(group.getByRole("button", { name: "Follow up" })).toHaveCSS("background-color", "rgb(185, 80, 4)");
+  await expect(group.getByRole("button", { name: "Note as Incorrectly Flagged" })).toHaveCSS("background-color", "rgb(185, 80, 4)");
   await expect(group.getByRole("button", { name: "Acknowledge" })).not.toHaveCSS("background-color", "rgb(185, 80, 4)");
 
   await results.getByRole("button", { name: /^Note check 2/ }).click();
@@ -97,6 +98,17 @@ test("a decision can be changed until sign-off, then the report is read only", a
   await expect(page.getByRole("group", { name: /^Decision for/ })).toHaveCount(0);
   await expect(page.getByLabel(/reasoning|What is right/)).toHaveCount(0);
   await expect(page.getByText("Marked for follow-up", { exact: true })).toBeVisible();
+});
+
+test("the suggestion box shows the whole generated suggestion", async ({ page }) => {
+  await page.goto("/review?report=sti");
+  const box = page.getByRole("button", { name: /^Use suggestion/ });
+  const shown = box.locator("span").first();
+  await expect(shown).toContainText("Positive chlamydia on a routine screen. Contact the patient to arrange treatment and partner notification.");
+  // Three lines fit in the box, and nothing of the text is cut out of the layout.
+  await expect(shown).toHaveCSS("-webkit-line-clamp", "3");
+  const [lineHeight, height] = await Promise.all([shown.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight)), shown.evaluate((el) => el.clientHeight)]);
+  expect(height).toBeLessThanOrEqual(lineHeight * 3 + 1);
 });
 
 test("a note can stand with a reason instead of being corrected", async ({ page }) => {
@@ -121,6 +133,8 @@ test("signing off updates the inbox, the patients page and where review starts",
   await page.goto("/");
   const table = page.getByRole("table", { name: "Incoming reports" });
   await expect(table.getByRole("row", { name: /Wound culture.*Signed off/ })).toBeVisible();
+  // A done report no longer shows an urgency level.
+  await expect(table.getByRole("row", { name: /Wound culture/ })).toContainText("Done");
   await expect(page.getByText("6 reports received · 5 to review", { exact: false })).toBeVisible();
   await expect(page.getByRole("link", { name: "Start review" })).toHaveAttribute("href", "/review?report=colon");
 
@@ -137,4 +151,27 @@ test("at 1280x720 the context toggle is in view and the note line shows the conf
   await expect(page.getByText(/^Your note: Iron deficiency improving/)).toBeVisible();
   await page.getByRole("button", { name: "Show full context" }).click();
   await expect(page.getByText(/^Your note: Tired for three months\./)).toBeVisible();
+});
+
+test("written reasoning shows on the document beside its highlight", async ({ page }) => {
+  await page.goto("/review?report=sti");
+  const doc = page.getByRole("document", { name: "sti-screen.pdf document" });
+  await expect(doc.locator("canvas").first()).toBeVisible();
+  await expect(doc.getByLabel(/^Note on highlight/)).toHaveCount(0);
+
+  // The note being written opens on the page, just under its highlight.
+  await page.getByLabel("Your reasoning").fill("Call the patient today");
+  const card = doc.getByRole("note", { name: "Note on highlight 1: Call the patient today" });
+  await expect(card).toHaveText("Call the patient today");
+  const [n, h, pg] = await Promise.all([card.boundingBox(), doc.getByRole("button", { name: /^Highlight 1:/ }).boundingBox(), doc.locator("[data-page]").first().boundingBox()]);
+  expect(n && h && pg && n.x >= pg.x && n.x + n.width <= pg.x + pg.width && n.y >= h.y + h.height).toBe(true);
+
+  // Once you move on it folds to an icon, so it does not cover the next rows.
+  await page.getByRole("group", { name: "Decision for Chlamydia" }).getByRole("button", { name: "Acknowledge" }).click();
+  await expect(card).toHaveCount(0);
+  const pin = doc.getByRole("button", { name: "Note on highlight 1: Call the patient today" });
+  await expect(pin).toHaveAttribute("title", "Call the patient today");
+  await pin.click();
+  await expect(page.getByRole("heading", { name: "Chlamydia", exact: true })).toBeVisible();
+  await expect(card).toBeVisible();
 });
