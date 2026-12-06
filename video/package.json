@@ -1,0 +1,21 @@
+{
+  "name": "campus-clash-pitch-video",
+  "private": true,
+  "description": "30 second feature film for the Campus Clash pitch, built with Remotion from real app screenshots.",
+  "scripts": {
+    "dev": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Pitch out/campus-clash-pitch.mp4",
+    "shots": "cd .. && cp video/capture-shots.spec.ts tests/e2e/zz-shots.spec.ts && pnpm exec playwright test zz-shots; rm -f tests/e2e/zz-shots.spec.ts"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.545",
+    "@remotion/google-fonts": "4.0.545",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.545"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "typescript": "^5.9.0"
+  }
+}

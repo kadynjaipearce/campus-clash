@@ -1,0 +1,89 @@
+[
+ {
+  "w": 944.4375,
+  "h": 1335.703125,
+  "boxes": []
+ },
+ {
+  "w": 944.4375,
+  "h": 1335.703125,
+  "boxes": []
+ },
+ {
+  "w": 944.4375,
+  "h": 1335.703125,
+  "boxes": []
+ },
+ {
+  "w": 944.4375,
+  "h": 1335.703125,
+  "boxes": []
+ },
+ {
+  "w": 944.4375,
+  "h": 1335.703125,
+  "boxes": []
+ },
+ {
+  "w": 944.4375,
+  "h": 1335.703125,
+  "boxes": [
+   {
+    "id": "egfr",
+    "state": "flag",
+    "label": "Highlight 1: eGFR: 54 mL/min/1.73m2. Lab flag: Low.",
+    "x": 38,
+    "y": 522,
+    "w": 868,
+    "h": 20
+   },
+   {
+    "id": "vitd",
+    "state": "normal",
+    "label": "Highlight 2: Vitamin D: 62 nmol/L. No lab flag.",
+    "x": 38,
+    "y": 947,
+    "w": 868,
+    "h": 20
+   },
+   {
+    "id": "ldl",
+    "state": "flag",
+    "label": "Highlight 3: LDL cholesterol: 4.9 mmol/L. Lab flag: High.",
+    "x": 38,
+    "y": 688,
+    "w": 868,
+    "h": 20
+   },
+   {
+    "id": "tsh",
+    "state": "normal",
+    "label": "Highlight 4: TSH: 1.8 mIU/L. No lab flag.",
+    "x": 38,
+    "y": 829,
+    "w": 868,
+    "h": 20
+   }
+  ]
+ },
+ {
+  "w": 944.4375,
+  "h": 1335.703125,
+  "boxes": []
+ },
+ {
+  "w": 944.4375,
+  "h": 1335.703125,
+  "boxes": []
+ },
+ {
+  "w": 944.4375,
+  "h": 1335.703125,
+  "boxes": []
+ },
+ {
+  "w": 944.4375,
+  "h": 1335.703125,
+  "boxes": []
+ }
+]

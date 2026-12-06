@@ -47,3 +47,7 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# Pitch video (own install, rendered output)
+/video/node_modules
+/video/out

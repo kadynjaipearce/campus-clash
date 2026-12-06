@@ -1,0 +1,3 @@
+# Own workspace so the pitch video never touches the app lockfile.
+allowBuilds:
+  esbuild: true
