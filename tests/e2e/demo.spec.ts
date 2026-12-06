@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import saved from "../../src/app/demo/ai-scan-annual.json";
 
 const SCAN_DONE = { timeout: 30_000 };
 
@@ -36,29 +37,31 @@ test("step 1 shows the patient, step 2 scans one page at a time, step 3 opens hi
   await expect(cards(page)).toHaveCount(2);
 
   await expect(page.getByText("Read every page.")).toBeVisible(SCAN_DONE);
-  await expect(cards(page)).toHaveCount(6);
-  await expect(cards(page).nth(0)).toContainText("Kidney leak test");
+  // Every finding in the saved AI scan is shown, in page order, with the values read from the PDF.
+  await expect(page.getByText("Chosen and explained by Claude Sonnet 5.5. Every value checked against the PDF.")).toBeVisible();
+  await expect(cards(page)).toHaveCount(saved.findings.length);
+  for (const f of saved.findings) await expect(cards(page).getByText(f.title, { exact: true })).toHaveCount(1);
   await expect(cards(page).nth(0)).toContainText("Normal");
-  await expect(cards(page).nth(1)).toContainText("Diabetes in his notes");
+  await expect(cards(page).nth(0)).toContainText("On the report: Albumin to creatinine ratio, 2.0 mg/mmol, range < 2.5, page 3");
   await expect(cards(page).nth(1)).toContainText("Note conflict");
-  await expect(cards(page).nth(1)).toContainText("was 36, 37, 38 in earlier years");
-  await expect(cards(page).nth(2)).toContainText("Kidney function");
-  await expect(cards(page).nth(2)).toContainText("Down from 68 to 54 since 28 Nov 2025.");
+  await expect(cards(page).nth(1)).toContainText('The notes say "Type 2 diabetes, diet controlled."');
+  await expect(cards(page).nth(2)).toContainText("Low");
   await expect(cards(page).nth(2)).toContainText("On the report: eGFR (CKD-EPI 2021), 54 mL/min/1.73m2, range > 60, page 6");
-  await expect(cards(page).nth(3)).toContainText("Bad cholesterol");
-  await expect(cards(page).nth(3)).toContainText("Up from 3.9 to 4.9 since 28 Nov 2025.");
+  await expect(cards(page).nth(3)).toContainText("High");
+  await expect(cards(page).nth(3)).toContainText("On the report: LDL cholesterol (calculated), 4.9 mmol/L, range < 3.5, page 6");
   await expect(page.getByText("Page 3 · normal")).toHaveCount(1);
   await expect(page.getByText("Page 4 · note conflict")).toHaveCount(1);
   await expect(page.getByText("Page 6 · flagged")).toHaveCount(1);
 
   const knows = page.getByRole("list", { name: "What the doctor now knows" }).getByRole("listitem");
-  await expect(knows).toHaveCount(5);
-  await expect(knows.nth(0)).toHaveText("Kidney function dropped from 68 to 54 in a year, and his blood pressure tablet may be the cause.");
+  await expect(knows).toHaveCount(saved.knows.length);
+  await expect(knows.nth(0)).toHaveText(saved.knows[0].text);
 
   // The finished scan rests on the flagged page, and the presenter can show any page with its results marked on their rows.
   const marks = page.locator("section[aria-label='The lab report'] div.demo-pop");
   await expect(bigPage(page)).toHaveAttribute("aria-label", "Page 6 of the lab report");
-  await expect(marks).toHaveCount(4);
+  // Page 6: two lab flags and three normal results (potassium, thyroid, vitamin D).
+  await expect(marks).toHaveCount(5);
   await page.getByRole("button", { name: "Show page 4" }).click();
   await expect(bigPage(page)).toHaveAttribute("aria-label", "Page 4 of the lab report");
   await expect(marks).toHaveCount(1);
@@ -67,7 +70,9 @@ test("step 1 shows the patient, step 2 scans one page at a time, step 3 opens hi
 
   // Step 3: the review starts with all six results to decide.
   await page.getByRole("link", { name: "Open the review" }).click();
-  await expect(page).toHaveURL("/review?report=annual");
+  await expect(page).toHaveURL("/review?report=annual&nav=closed");
+  // The presenter lands on the report alone, with the reports list collapsed.
+  await expect(page.getByRole("button", { name: "Expand reports" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Sign off report \(6 left\)/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -88,7 +93,7 @@ test("going back to the patient mid-scan and scanning again starts over cleanly"
   await expect(page.getByText("Reading page 1 of 10")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the review" })).toHaveCount(0);
   await expect(page.getByText("Read every page.")).toBeVisible(SCAN_DONE);
-  await expect(cards(page)).toHaveCount(6);
+  await expect(cards(page)).toHaveCount(saved.findings.length);
   expect(errors).toEqual([]);
 });
 

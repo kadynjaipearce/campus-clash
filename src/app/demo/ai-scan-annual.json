@@ -1,0 +1,87 @@
+{
+  "model": "anthropic/claude-sonnet-5.5",
+  "made": "2026-12-06",
+  "findings": [
+    {
+      "kind": "flag",
+      "label": "eGFR (CKD-EPI 2021)",
+      "result": "54",
+      "claim": "",
+      "title": "Kidney filtering rate",
+      "detail": "The result is 54 mL/min/1.73m2, below the lab's cut off of 60, and has fallen each year from 78 in 2023, 73 in 2024 and 68 last year.",
+      "means": "Kidney function is lower than before in a man on ramipril with high blood pressure, and creatinine has also risen to 128, so this is worth acting on."
+    },
+    {
+      "kind": "flag",
+      "label": "LDL cholesterol (calculated)",
+      "result": "4.9",
+      "claim": "",
+      "title": "LDL bad cholesterol",
+      "detail": "The result is 4.9 mmol/L, above the lab's limit of 3.5, and up from 3.9 last year after diet advice, with earlier values of 3.6 and 3.8.",
+      "means": "Cholesterol is rising steadily in a man with a father who had a heart attack at 61, an ex smoker and high blood pressure, so his heart risk is higher."
+    },
+    {
+      "kind": "normal",
+      "label": "Albumin to creatinine ratio",
+      "result": "2.0",
+      "claim": "",
+      "title": "Urine protein leak",
+      "detail": "The result is 2.0 mg/mmol, inside the normal limit of under 2.5, and no earlier result is given.",
+      "means": "There is no sign of protein leaking into the urine, which is reassuring while the kidney filtering rate is falling."
+    },
+    {
+      "kind": "normal",
+      "label": "Potassium",
+      "result": "4.9",
+      "claim": "",
+      "title": "Blood potassium",
+      "detail": "The result is 4.9 mmol/L, normal but near the top of the range, and up from 4.4 in 2023, 4.6 in 2024 and 4.7 last year.",
+      "means": "Ramipril and lower kidney function can both push potassium up, so the slow rise is worth watching."
+    },
+    {
+      "kind": "normal",
+      "label": "Thyroid stimulating hormone",
+      "result": "1.8",
+      "claim": "",
+      "title": "Thyroid hormone signal",
+      "detail": "The result is 1.8 mIU/L, normal and steady compared with 1.9 last year.",
+      "means": "An underactive thyroid is unlikely to be causing the high cholesterol or the kidney change."
+    },
+    {
+      "kind": "normal",
+      "label": "25-hydroxy vitamin D",
+      "result": "62",
+      "claim": "",
+      "title": "Vitamin D level",
+      "detail": "The result is 62 nmol/L, normal and similar to 60 last year.",
+      "means": "Vitamin D is adequate and needs no action."
+    },
+    {
+      "kind": "note",
+      "label": "Glycated haemoglobin",
+      "result": "38",
+      "claim": "Type 2 diabetes, diet controlled.",
+      "title": "Three month blood sugar",
+      "detail": "The result is 38 mmol/mol, below the 42 limit, and has stayed between 36 and 38 since 2023, with a fasting glucose of 5.3.",
+      "means": "These sugar results are in the normal range, so they do not show diabetes; the GP may want to check how the diabetes diagnosis was made or whether it is in remission."
+    }
+  ],
+  "knows": [
+    {
+      "kind": "flag",
+      "text": "Kidney filtering (eGFR) is now 54, flagged low, after falling every year from 78 to 68, and this is the main concern in a man on ramipril."
+    },
+    {
+      "kind": "flag",
+      "text": "LDL cholesterol is flagged high at 4.9, up from 3.9 a year ago despite diet advice, alongside his family history of heart attack and ex smoker status."
+    },
+    {
+      "kind": "normal",
+      "text": "No protein is leaking in the urine, thyroid and vitamin D are normal, and potassium is normal though creeping up to 4.9."
+    },
+    {
+      "kind": "note",
+      "text": "The note says Type 2 diabetes, diet controlled, but the HbA1c of 38 and fasting glucose of 5.3 are both in the normal range and have been for three years."
+    }
+  ]
+}

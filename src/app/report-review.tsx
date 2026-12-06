@@ -33,7 +33,8 @@ const marksByReport = new Map(reports.map((report) => [report.id, itemsOf(report
   text: f.kind === "note" ? `Note conflict, ${f.name}: ${f.result}.` : f.flag ? `${f.name}: ${f.result}. Lab flag: ${f.flag}.` : `${f.name}: ${f.result}. No lab flag.`,
 }))]));
 
-export function ReportReview({ initialReport }: { initialReport?: string }) {
+// navClosed starts with the reports list collapsed, so a presenter arriving from /demo sees only the report.
+export function ReportReview({ initialReport, navClosed = false }: { initialReport?: string; navClosed?: boolean }) {
   const shell = useRef<HTMLElement>(null);
   const { decisions, signed, notes: lineNotes } = useReview();
   const [reportId, setReportId] = useState(reports.some((r) => r.id === initialReport) ? initialReport! : byPriority[0].id);
@@ -52,7 +53,7 @@ export function ReportReview({ initialReport }: { initialReport?: string }) {
   const [noteText, setNoteText] = useState("");
   const [focusNote, setFocusNote] = useState<{ id: string; tick: number } | null>(null);
   const reportNotes = lineNotes[report.id] ?? [];
-  const [navOpen, setNavOpen] = useState(true);
+  const [navOpen, setNavOpen] = useState(!navClosed);
   // Model suggestions per report, fetched once each. Until they arrive (or with no key) the fixture text shows.
   const [drafted, setDrafted] = useState<Partial<Record<string, Partial<Record<string, string>>>>>({});
 

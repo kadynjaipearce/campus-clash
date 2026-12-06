@@ -6,11 +6,13 @@ import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, RotateCcw, ScanLine, UserRound } from "lucide-react";
-import { linesThatMatter, readRows, type LabRow } from "@/lib/lab-rows";
+import { checkScan, scanOutput } from "@/lib/ai-scan";
+import { readRows, type LabRow } from "@/lib/lab-rows";
 import { patientFor } from "../patient-fixtures";
-import { clinicalNotes, noteChecks } from "../note-checks";
+import { clinicalNotes } from "../note-checks";
 import { reports } from "../report-fixtures";
 import { setReview } from "../review-store";
+import savedScan from "./ai-scan-annual.json";
 
 // Marcus Bell's annual health check: the example from the pitch video.
 const report = reports.find((r) => r.id === "annual")!;
@@ -26,15 +28,6 @@ const plainContext = {
   last: "Blood pressure under control. Kidney function 68 and bad cholesterol 3.9, so he was told to change his diet and come back in a year.",
   tests: "Kidney function, cholesterol, thyroid and vitamin D.",
 };
-const plainTests: Partial<Record<string, { name: string; means: string }>> = {
-  "eGFR (CKD-EPI 2021)": { name: "Kidney function", means: "How well his kidneys clean his blood. Lower is worse, and his blood pressure tablet can affect the kidneys." },
-  "LDL cholesterol (calculated)": { name: "Bad cholesterol", means: "The kind that clogs arteries. With his dad's heart attack, high cholesterol matters more for him." },
-  "Albumin to creatinine ratio": { name: "Kidney leak test", means: "Checks for protein leaking into his urine. Normal, so the kidney drop is not causing damage yet." },
-  "25-hydroxy vitamin D": { name: "Vitamin D", means: "Enough vitamin D for healthy bones and muscles." },
-  "Thyroid stimulating hormone": { name: "Thyroid", means: "Normal, so his thyroid is not behind the other results." },
-  "Glycated haemoglobin": { name: "Diabetes in his notes", means: "A wrong diabetes label changes how his heart risk is worked out, so the note needs checking." },
-};
-const trend = (now: string, before: string) => (Number(now) < Number(before) ? "Down" : "Up");
 
 type Tone = "flag" | "normal" | "note";
 const tones: Record<Tone, { color: string; label: string; one: string; many: string }> = {
@@ -43,28 +36,20 @@ const tones: Record<Tone, { color: string; label: string; one: string; many: str
   note: { color: "var(--mark-note)", label: "note conflict", one: "note conflict", many: "note conflicts" },
 };
 type Found = { id: string; label: string; page: number; tone: Tone; title: string; status: string; detail: string; means?: string; source: string };
-// "< 2.5" reads as "under 2.5", "50 - 150" as "between 50 and 150".
-const within = (reference: string) => reference.startsWith("<") ? `under ${reference.slice(1).trim()}` : reference.startsWith(">") ? `over ${reference.slice(1).trim()}` : `between ${reference.replace(" - ", " and ")}`;
 const sourceOf = (r: LabRow) => `On the report: ${r.label}, ${r.result} ${r.units}, range ${r.reference}, page ${r.page}`;
 
-// Everything the scan reports, in page order. Values come from the PDF; only the plain-English wording is written by hand.
+// The AI's reading of Marcus's report, saved by `pnpm ai:scan-demo` so the demo plays the same way every time.
+// Its findings are checked again here against the rows read from the PDF: anything not on the report is never shown.
+const aiScan = scanOutput.parse({ findings: savedScan.findings, knows: savedScan.knows });
+// "anthropic/claude-sonnet-5.5" reads as "Claude Sonnet 5.5".
+const aiModel = savedScan.model.replace(/^.*\//, "").split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 function findingsFrom(rows: readonly LabRow[]): Found[] {
-  const flags = linesThatMatter(rows).map((l): Found => ({
-    id: l.label, label: l.label, page: l.page, tone: "flag", title: plainTests[l.label]?.name ?? l.label, status: l.flag ?? "",
-    detail: l.before ? `${trend(l.result, l.before.result)} from ${l.before.result} to ${l.result} since ${l.before.date}.` : `${l.result} ${l.units}.`,
-    means: plainTests[l.label]?.means, source: sourceOf(l),
+  return checkScan(aiScan, rows, clinicalNotes[report.id]).findings.map((f) => ({
+    id: `${f.kind}:${f.label}`, label: f.label, page: f.row.page, tone: f.kind, title: f.title,
+    status: f.kind === "flag" ? (f.row.flag ?? "") : f.kind === "note" ? "Note conflict" : "Normal",
+    detail: f.kind === "note" ? `The notes say "${f.claim}" ${f.detail}` : f.detail,
+    means: f.means, source: sourceOf(f.row),
   }));
-  const normals = report.findings.filter((f) => !f.flag).flatMap((f): Found[] => {
-    const r = rows.find((x) => x.label === f.anchor && !x.flag);
-    return r ? [{ id: r.label, label: r.label, page: r.page, tone: "normal", title: plainTests[r.label]?.name ?? f.name, status: "Normal", detail: `${r.result}, inside the healthy range (${within(r.reference)}).`, means: plainTests[r.label]?.means, source: sourceOf(r) }] : [];
-  });
-  const notes = (noteChecks[report.id] ?? []).flatMap((n): Found[] => {
-    const r = rows.find((x) => x.label === n.anchor);
-    const past = rows.filter((x) => x.label.startsWith("HbA1c, ")).map((x) => x.result);
-    return r ? [{ id: n.id, label: r.label, page: r.page, tone: "note", title: plainTests[r.label]?.name ?? n.name, status: "Note conflict", detail: `The notes say "${n.claim}" His blood sugar test is ${r.result}, inside the healthy range (${within(r.reference)})${past.length ? `, and was ${past.join(", ")} in earlier years` : ""}.`, means: plainTests[r.label]?.means, source: sourceOf(r) }] : [];
-  });
-  const rank: Record<Tone, number> = { note: 0, flag: 1, normal: 2 };
-  return [...flags, ...normals, ...notes].toSorted((a, b) => a.page - b.page || rank[a.tone] - rank[b.tone]);
 }
 const BIG_W = 460;
 const THUMB_W = 56;
@@ -198,16 +183,8 @@ export function DemoScan() {
       return it ? [{ x, top: ((page.height - it.y - it.h * 1.35) / page.height) * 100, height: ((it.h * 1.9) / page.height) * 100 }] : [];
     })
     : [];
-  const flagged = linesThatMatter(rows);
-  const egfr = flagged.find((x) => x.label.startsWith("eGFR"));
-  const ldl = flagged.find((x) => x.label.startsWith("LDL"));
-  const knows = ([
-    { tone: "flag", text: egfr?.before ? `Kidney function dropped from ${egfr.before.result} to ${egfr.result} in a year, and his blood pressure tablet may be the cause.` : "" },
-    { tone: "normal", text: "His urine shows no kidney damage yet." },
-    { tone: "flag", text: ldl?.before ? `Bad cholesterol rose from ${ldl.before.result} to ${ldl.result}, and with his dad's heart attack his heart risk needs working out.` : "" },
-    { tone: "note", text: "His notes say he has diabetes, but his blood sugar has been normal for years, so the note needs correcting." },
-    { tone: "normal", text: "Thyroid and vitamin D are normal, and nothing else on the 10 pages was flagged." },
-  ] satisfies { tone: Tone; text: string }[]).filter((k) => k.text);
+  // Shown only once the report has been read, since it sums up what the reading found.
+  const knows = rows.length ? aiScan.knows : [];
   const status = done ? "Read every page." : `Reading page ${cursor} of ${total}…`;
   const Dot = ({ tone }: { tone: Tone }) => <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: tones[tone].color }} />;
   const steps = [["patient", "Patient"], ["scan", "Scan the report"], ["review", "Review"]] as const;
@@ -223,7 +200,7 @@ export function DemoScan() {
             <li key={id} className="flex items-center gap-1.5">
               {i > 0 ? <span aria-hidden className="h-px w-6 bg-border" /> : null}
               {id === "patient" && step === "scan" ? <button type="button" onClick={() => setStep("patient")} className={`${pill} hover:text-foreground`}>{inner}</button>
-                : id === "review" && done && step === "scan" ? <Link href={`/review?report=${report.id}`} className={`${pill} hover:text-foreground`}>{inner}</Link>
+                : id === "review" && done && step === "scan" ? <Link href={`/review?report=${report.id}&nav=closed`} className={`${pill} hover:text-foreground`}>{inner}</Link>
                 : <span aria-current={current ? "step" : undefined} className={pill}>{inner}</span>}
             </li>
           );
@@ -315,10 +292,10 @@ export function DemoScan() {
               <div className="demo-pop grid gap-3 rounded-xl border bg-card p-4">
                 <h3 className="text-lg font-semibold">What the doctor now knows</h3>
                 <ul aria-label="What the doctor now knows" className="grid gap-2">
-                  {knows.map((k) => <li key={k.text} className="flex gap-2.5"><Dot tone={k.tone} />{k.text}</li>)}
+                  {knows.map((k) => <li key={k.text} className="flex gap-2.5"><Dot tone={k.kind} />{k.text}</li>)}
                 </ul>
                 <div className="flex gap-2 pt-1">
-                  <Link href={`/review?report=${report.id}`} className={buttonVariants({ className: "h-11 flex-1 gap-2" })}>Open the review<ArrowRight className="size-4" /></Link>
+                  <Link href={`/review?report=${report.id}&nav=closed`} className={buttonVariants({ className: "h-11 flex-1 gap-2" })}>Open the review<ArrowRight className="size-4" /></Link>
                   <button type="button" onClick={scan} className={buttonVariants({ variant: "outline", className: "h-11 gap-2" })}><RotateCcw className="size-4" />Scan again</button>
                 </div>
               </div>
@@ -326,6 +303,7 @@ export function DemoScan() {
 
             <div>
               <h3 className="text-sm font-semibold">Found in the report</h3>
+              <p className="text-xs text-muted-foreground">Chosen and explained by {aiModel}. Every value checked against the PDF.</p>
               <ul aria-label="Found in the report" className="mt-2 grid gap-2">
                 {shown.map((x) => (
                   <li key={x.id} className="demo-pop grid gap-0.5 rounded-xl border bg-card px-4 py-2.5 text-sm">
