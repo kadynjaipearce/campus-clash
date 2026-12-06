@@ -142,106 +142,128 @@ export function DemoScan() {
   const flagged = linesThatMatter(rows);
   const egfr = flagged.find((x) => x.label.startsWith("eGFR"));
   const ldl = flagged.find((x) => x.label.startsWith("LDL"));
-  const knows = [
-    egfr?.before ? `Kidney function dropped from ${egfr.before.result} to ${egfr.result} in a year, and his blood pressure tablet may be the cause.` : "",
-    "His urine shows no kidney damage yet.",
-    ldl?.before ? `Bad cholesterol rose from ${ldl.before.result} to ${ldl.result}, and with his dad's heart attack his heart risk needs working out.` : "",
-    "His notes say he has diabetes, but his blood sugar has been normal for years, so the note needs correcting.",
-    "Thyroid and vitamin D are normal, and nothing else on the 10 pages was flagged.",
-  ].filter(Boolean);
+  const knows = ([
+    { tone: "flag", text: egfr?.before ? `Kidney function dropped from ${egfr.before.result} to ${egfr.result} in a year, and his blood pressure tablet may be the cause.` : "" },
+    { tone: "normal", text: "His urine shows no kidney damage yet." },
+    { tone: "flag", text: ldl?.before ? `Bad cholesterol rose from ${ldl.before.result} to ${ldl.result}, and with his dad's heart attack his heart risk needs working out.` : "" },
+    { tone: "note", text: "His notes say he has diabetes, but his blood sugar has been normal for years, so the note needs correcting." },
+    { tone: "normal", text: "Thyroid and vitamin D are normal, and nothing else on the 10 pages was flagged." },
+  ] satisfies { tone: Tone; text: string }[]).filter((k) => k.text);
+  const status = failed ? "Could not open the report" : !doc ? "Opening the report…" : !playing ? "Ready to read" : done ? `Read ${total} pages and ${read.length} values` : `Reading page ${scanned + 1} of ${total}…`;
+  const Dot = ({ tone }: { tone: Tone }) => <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: tones[tone].color }} />;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
-      <Card className="self-start">
-        <CardContent className="grid gap-5">
-          <div className="flex items-center gap-4">
-            <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--brand)_10%,transparent)]"><UserRound className="size-7 text-[var(--brand)]" /></span>
-            <div>
-              <h2 className="text-2xl font-semibold tracking-tight">{patient?.name ?? report.patient}</h2>
-              <p className="text-sm text-muted-foreground">{patient ? `${patient.sex}, ${patient.age}` : ""} · {report.title} · {report.order}</p>
+    <div className="grid gap-5">
+      <Card>
+        <CardContent className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <div className="grid gap-5 md:grid-cols-[auto_minmax(0,1fr)] md:items-center">
+            <div className="flex items-center gap-3">
+              <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--brand)_10%,transparent)]"><UserRound className="size-6 text-[var(--brand)]" /></span>
+              <div className="whitespace-nowrap">
+                <h2 className="text-xl font-semibold tracking-tight">{patient?.name ?? report.patient}</h2>
+                <p className="text-sm text-muted-foreground">{patient ? `${patient.sex}, ${patient.age}` : ""} · {report.title}</p>
+              </div>
             </div>
+            <dl className="grid gap-3 text-sm sm:grid-cols-3 md:border-l md:pl-5">
+              {[["Why it was ordered", plainContext.why], [`Last check-up, ${report.previousVisit.date}`, plainContext.last], ["Tests ordered", plainContext.tests]].map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-xs font-medium text-muted-foreground">{k}</dt>
+                  <dd className="mt-0.5 leading-snug">{v}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
-          <div className="grid gap-2 text-sm">
-            <p><span className="text-muted-foreground">Why it was ordered:</span> {plainContext.why}</p>
-            <p><span className="text-muted-foreground">Last check-up, {report.previousVisit.date}:</span> {plainContext.last}</p>
-            <p><span className="text-muted-foreground">Tests ordered:</span> {plainContext.tests}</p>
+          <div className="grid gap-3">
+            {playing ? (
+              <>
+                <div>
+                  <p aria-live="polite" className="text-sm font-medium">{done ? "Read every page." : status}</p>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full origin-left rounded-full bg-[var(--brand)] transition-transform duration-300" style={{ transform: `scaleX(${Math.min(scanned, total) / total})` }} />
+                  </div>
+                  <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">{Math.min(scanned, total)} of {total} pages · {read.length} values read</p>
+                </div>
+                <ul aria-label="Counts" className="flex flex-wrap gap-1.5">
+                  {(Object.keys(tones) as Tone[]).map((t) => (
+                    <li key={t} className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium">
+                      <span aria-hidden className="size-2 rounded-full" style={{ background: tones[t].color }} />
+                      <span className="tabular-nums">{shown.filter((x) => x.tone === t).length}</span> {tones[t].count.toLowerCase()}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={play} disabled={!doc} className={buttonVariants({ className: "h-12 gap-2 text-base" })}>
+                  <Play className="size-4" />{doc ? "Play" : status}
+                </button>
+                <p className="text-center text-xs text-muted-foreground">RedReports reads all {total} pages against his visit.</p>
+              </>
+            )}
           </div>
-
-          {playing ? (
-            <>
-              <p aria-live="polite" className="text-sm font-medium">{done ? "Read every page." : `Reading page ${scanned + 1} of ${total}…`}</p>
-              <dl className="grid grid-cols-2 gap-3 text-center">
-                {[["Pages read", `${Math.min(scanned, total)}/${total}`], ["Values read", String(read.length)]].map(([k, v]) => (
-                  <div key={k} className="rounded-lg bg-muted/60 px-2 py-3">
-                    <dt className="text-xs text-muted-foreground">{k}</dt>
-                    <dd className="text-xl font-semibold tabular-nums">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              <dl className="grid grid-cols-3 gap-2 text-center">
-                {(Object.keys(tones) as Tone[]).map((t) => (
-                  <div key={t} className="rounded-lg border px-1 py-2">
-                    <dt className="text-xs font-medium" style={{ color: tones[t].color }}>{tones[t].count}</dt>
-                    <dd className="text-lg font-semibold tabular-nums">{shown.filter((x) => x.tone === t).length}</dd>
-                  </div>
-                ))}
-              </dl>
-            </>
-          ) : (
-            <button type="button" onClick={play} disabled={!doc} className={buttonVariants({ className: "h-11 gap-2" })}>
-              <Play className="size-4" />{failed ? "Could not open the report" : doc ? "Play" : "Opening the report…"}
-            </button>
-          )}
-
-          {done ? (
-            <div className="grid gap-3">
-              <h3 className="text-sm font-semibold">What the doctor now knows</h3>
-              <ul aria-label="What the doctor now knows" className="grid list-disc gap-1.5 pl-5 text-sm">
-                {knows.map((k) => <li key={k}>{k}</li>)}
-              </ul>
-              <Link href={`/review?report=${report.id}`} className={buttonVariants({ className: "h-11" })}>Open the review</Link>
-            </div>
-          ) : null}
         </CardContent>
       </Card>
 
-      <section aria-label="The lab report">
-        <p className="text-sm text-muted-foreground">{total} pages from the lab</p>
-        <ol aria-label="Report pages" className="mt-2 grid content-start grid-cols-2 gap-3 self-start sm:grid-cols-5">
-          {Array.from({ length: total }, (_, i) => {
-            const n = i + 1;
-            const active = playing && Boolean(doc) && n === scanned + 1;
-            const finished = playing && n <= scanned;
-            const tone = finished ? toneOfPage(n) : undefined;
-            return (
-              <li key={n} className="grid gap-1 text-xs text-muted-foreground">
-                <div className="relative overflow-hidden rounded-md border bg-white" style={tone ? { boxShadow: `0 0 0 2px ${tones[tone].color}` } : undefined}>
-                  {doc ? <canvas ref={(el) => { canvases.current[i] = el; }} className={`block w-full transition-opacity ${finished && !tone ? "opacity-40" : ""}`} /> : <Skeleton className="aspect-[1/1.414] w-full rounded-none" />}
-                  {active ? <div aria-hidden className="scan-sweep absolute inset-0 border-b-2 border-[var(--brand)] bg-gradient-to-b from-transparent to-[color-mix(in_oklab,var(--brand)_18%,transparent)]" style={{ animationDuration: `${PAGE_MS}ms` }} /> : null}
-                </div>
-                <span>Page {n}{tone ? <span className="font-medium" style={{ color: tones[tone].color }}> · {tones[tone].label}</span> : null}</span>
-              </li>
-            );
-          })}
-        </ol>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <section aria-label="The lab report" className="grid content-start gap-5">
+          <div>
+            <h3 className="text-sm font-semibold">Lab report <span className="font-normal text-muted-foreground">· {total} pages</span></h3>
+            <ol aria-label="Report pages" className="mt-3 grid grid-cols-5 gap-2.5">
+              {Array.from({ length: total }, (_, i) => {
+                const n = i + 1;
+                const active = playing && Boolean(doc) && n === scanned + 1;
+                const finished = playing && n <= scanned;
+                const tone = finished ? toneOfPage(n) : undefined;
+                return (
+                  <li key={n} className="grid gap-1 text-xs text-muted-foreground">
+                    <div className={`relative overflow-hidden rounded-md border bg-white transition-transform duration-200 ${active ? "scale-[1.04] shadow-md" : ""}`} style={tone ? { boxShadow: `0 0 0 2px ${tones[tone].color}` } : undefined}>
+                      {doc ? <canvas ref={(el) => { canvases.current[i] = el; }} className={`block w-full transition-opacity ${finished && !tone ? "opacity-40" : ""}`} /> : <Skeleton className="aspect-[1/1.414] w-full rounded-none" />}
+                      {active ? <div aria-hidden className="scan-sweep absolute inset-0 border-b-2 border-[var(--brand)] bg-gradient-to-b from-transparent to-[color-mix(in_oklab,var(--brand)_18%,transparent)]" style={{ animationDuration: `${PAGE_MS}ms` }} /> : null}
+                    </div>
+                    <span className="leading-tight">Page {n}{tone ? <span className="font-medium" style={{ color: tones[tone].color }}> · {tones[tone].label}</span> : null}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
 
-        {playing ? (
-          <ul aria-label="Found in the report" className="mt-5 grid gap-3 sm:grid-cols-2">
-            {shown.map((x) => (
-              <li key={x.id} className="demo-pop grid content-start gap-1 rounded-xl border bg-card px-4 py-3 text-sm">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-semibold">{x.title}</span>
-                  <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium" style={{ color: tones[x.tone].color, background: `color-mix(in oklab, ${tones[x.tone].color} 10%, transparent)` }}>{x.status}</span>
-                </div>
-                <p>{x.detail}</p>
-                {x.means ? <p className="text-muted-foreground">{x.means}</p> : null}
-                <p className="text-xs text-muted-foreground">{x.source}</p>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </section>
+          {done ? (
+            <div className="demo-pop grid gap-3 rounded-xl bg-muted/60 p-4">
+              <h3 className="font-semibold">What the doctor now knows</h3>
+              <ul aria-label="What the doctor now knows" className="grid gap-2 text-sm">
+                {knows.map((k) => <li key={k.text} className="flex gap-2.5"><Dot tone={k.tone} />{k.text}</li>)}
+              </ul>
+              <div className="flex gap-2 pt-1">
+                <Link href={`/review?report=${report.id}`} className={buttonVariants({ className: "h-11 flex-1" })}>Open the review</Link>
+                <button type="button" onClick={play} className={buttonVariants({ variant: "outline", className: "h-11" })}>Play again</button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+
+        <section aria-label="Findings" className="grid content-start">
+          <h3 className="text-sm font-semibold">Found in the report</h3>
+          {playing ? (
+            <ul aria-label="Found in the report" className="mt-3 grid gap-2">
+              {shown.map((x) => (
+                <li key={x.id} className="demo-pop grid gap-0.5 rounded-xl border bg-card px-4 py-2.5 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 font-semibold"><span aria-hidden className="size-2 rounded-full" style={{ background: tones[x.tone].color }} />{x.title}</span>
+                    <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium" style={{ color: tones[x.tone].color, background: `color-mix(in oklab, ${tones[x.tone].color} 10%, transparent)` }}>{x.status}</span>
+                  </div>
+                  <p>{x.detail}</p>
+                  {x.means ? <p className="text-xs text-muted-foreground">{x.means}</p> : null}
+                  <p className="truncate text-xs text-muted-foreground/80" title={x.source}>{x.source}</p>
+                </li>
+              ))}
+              {!done ? <li aria-hidden className="h-14 animate-pulse rounded-xl border border-dashed" /> : null}
+            </ul>
+          ) : (
+            <p className="mt-3 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">Press Play. Lab flags, normal results and notes that do not match the lab appear here as each page is read.</p>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

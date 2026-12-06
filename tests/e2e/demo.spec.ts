@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("the demo shows Marcus and his report, scans it on play, then opens his review", async ({ page }) => {
   await page.goto("/demo");
   await expect(page.getByRole("heading", { name: "Marcus Bell" })).toBeVisible();
-  await expect(page.getByText("Why it was ordered:")).toBeVisible();
+  await expect(page.getByText("Why it was ordered")).toBeVisible();
   await expect(page.getByRole("list", { name: "Report pages" }).getByRole("listitem")).toHaveCount(10);
   // Nothing is read until the presenter presses play.
   await expect(page.getByRole("list", { name: "Found in the report" })).toHaveCount(0);
