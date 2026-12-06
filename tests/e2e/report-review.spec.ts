@@ -29,7 +29,7 @@ test("the real PDF opens at the flagged result and every result needs a decision
 
   await expect(page.getByText("Result 1 of 6 · 6 left")).toBeVisible();
   await expect(signOff).toBeDisabled();
-  await expect(reportsNav.getByRole("button").first()).toContainText("Wound culture");
+  await expect(page.getByRole("list", { name: "Reports list" }).getByRole("button").first()).toContainText("Wound culture");
   await expect(reportsNav.getByRole("button", { name: /Blood tests/ })).toBeEnabled();
 
   await page.getByRole("list", { name: "Results" }).getByRole("button", { name: /^Result 5: Hepatitis B/ }).click();
@@ -76,6 +76,24 @@ test("the real PDF opens at the flagged result and every result needs a decision
   await page.goto("/review?report=sti");
   await expect(reportsNav.getByRole("button", { name: /STI screen.*Signed off/ })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("the reports panel collapses and expands without losing the queue", async ({ page }) => {
+  await page.goto("/review?report=sti");
+  const nav = page.getByRole("navigation", { name: "Reports" });
+  const toggle = nav.getByRole("button", { name: "Collapse reports" });
+
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("list", { name: "Reports list" }).getByRole("button", { name: /Blood tests/ })).toBeVisible();
+
+  await toggle.click();
+  const expand = nav.getByRole("button", { name: "Expand reports" });
+  await expect(expand).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("list", { name: "Reports list" })).toHaveCount(0);
+
+  await expand.click();
+  await expect(nav.getByRole("button", { name: "Collapse reports" })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("list", { name: "Reports list" }).getByRole("button", { name: /Blood tests/ })).toBeVisible();
 });
 
 test("a doctor can review a report from the keyboard", async ({ page }) => {

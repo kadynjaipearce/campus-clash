@@ -100,6 +100,17 @@ test("a decision can be changed until sign-off, then the report is read only", a
   await expect(page.getByText("Marked for follow-up", { exact: true })).toBeVisible();
 });
 
+test("the suggestion box shows the whole generated suggestion", async ({ page }) => {
+  await page.goto("/review?report=sti");
+  const box = page.getByRole("button", { name: /^Use suggestion/ });
+  const shown = box.locator("span").first();
+  await expect(shown).toContainText("Positive chlamydia on a routine screen. Contact the patient to arrange treatment and partner notification.");
+  // Three lines fit in the box, and nothing of the text is cut out of the layout.
+  await expect(shown).toHaveCSS("-webkit-line-clamp", "3");
+  const [lineHeight, height] = await Promise.all([shown.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight)), shown.evaluate((el) => el.clientHeight)]);
+  expect(height).toBeLessThanOrEqual(lineHeight * 3 + 1);
+});
+
 test("a note can stand with a reason instead of being corrected", async ({ page }) => {
   await page.goto("/review?report=blood");
   await page.getByRole("list", { name: "Results" }).getByRole("button", { name: /^Note check 4: Iron improving/ }).click();
@@ -122,6 +133,8 @@ test("signing off updates the inbox, the patients page and where review starts",
   await page.goto("/");
   const table = page.getByRole("table", { name: "Incoming reports" });
   await expect(table.getByRole("row", { name: /Wound culture.*Signed off/ })).toBeVisible();
+  // A done report no longer shows an urgency level.
+  await expect(table.getByRole("row", { name: /Wound culture/ })).toContainText("Done");
   await expect(page.getByText("6 reports received · 5 to review", { exact: false })).toBeVisible();
   await expect(page.getByRole("link", { name: "Start review" })).toHaveAttribute("href", "/review?report=colon");
 

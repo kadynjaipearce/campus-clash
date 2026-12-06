@@ -8,6 +8,7 @@ const links = [
   { href: "/", label: "Inbox" },
   { href: "/review", label: "Review" },
   { href: "/patients", label: "Patients" },
+  { href: "/summary", label: "Summary" },
 ] as const;
 
 export function TopBar() {
@@ -31,7 +32,7 @@ export function TopBar() {
           <p className="text-xs text-muted-foreground">Humans in the loop</p>
         </div>
         <nav aria-label="Main" className="h-full">
-          <ul className="flex h-full items-stretch gap-4">
+          <ul className="flex h-full items-stretch gap-2 sm:gap-4">
             {links.map((link) => {
               const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
               return (

@@ -12,8 +12,14 @@ test("patients page lists patients with reports pending a check", async ({ page 
   await expect(page.getByText("Daniel Cho")).toHaveCount(0);
   await expect(page.getByText("1 report to review", { exact: true })).toHaveCount(6);
 
-  await page.getByRole("link", { name: "Wound culture" }).click();
+  // The patient name covers the whole row, so a click anywhere on it opens that patient's report.
+  const status = await page.getByRole("row", { name: /Ruth Adeyemi/ }).getByRole("cell").nth(2).boundingBox();
+  await page.mouse.click(status!.x + status!.width / 2, status!.y + status!.height / 2);
   await expect(page).toHaveURL("/review?report=wound");
+
+  await page.goto("/patients");
+  await page.getByRole("link", { name: "Blood tests" }).click();
+  await expect(page).toHaveURL("/review?report=blood");
 });
 
 test("all patients filter adds the patients with nothing pending", async ({ page }) => {
