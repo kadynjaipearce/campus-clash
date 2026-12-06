@@ -1,11 +1,10 @@
 {
   "name": "redreports-pitch-video",
   "private": true,
-  "description": "30 second feature film for the RedReports pitch, built with Remotion from real app screenshots.",
+  "description": "60 second pitch video for RedReports, built with Remotion.",
   "scripts": {
     "dev": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts Pitch out/redreports-demo.mp4",
-    "shots": "cd .. && cp video/capture-shots.spec.ts tests/e2e/zz-shots.spec.ts && pnpm exec playwright test zz-shots; rm -f tests/e2e/zz-shots.spec.ts"
+    "render": "remotion render src/index.ts Pitch out/redreports-demo.mp4"
   },
   "dependencies": {
     "@remotion/cli": "4.0.545",

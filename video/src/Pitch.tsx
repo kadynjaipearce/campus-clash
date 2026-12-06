@@ -46,7 +46,11 @@ const icon = {
   minus: <path d="M5 12h14" />,
   plus: <><path d="M5 12h14" /><path d="M12 5v14" /></>,
   expand: <><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" /></>,
-  panel: <><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="m16 15-3-3 3-3" /></>,
+  pill: <><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" /><path d="m8.5 8.5 7 7" /></>,
+  heart: <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />,
+  users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>,
+  lock: <><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>,
+  alert: <><circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" /></>,
 };
 const Icon = ({ d, size, color, stroke = 2.4 }: { d: ReactNode; size: number; color: string; stroke?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">{d}</svg>
@@ -96,10 +100,15 @@ function Captions({ clip, at }: { clip: Clip; at: number }) {
   );
 }
 
+// One slice of the single narration take, so the voice stays the same across scenes.
+const Sound = ({ clip, at }: { clip: Clip; at: number }) => (
+  <Sequence from={at} layout="none"><Audio src={staticFile(clip.file)} trimBefore={Math.round(clip.from * FPS)} trimAfter={Math.round((clip.from + clip.seconds + 0.04) * FPS)} /></Sequence>
+);
+
 function Voice({ clip, at }: { clip: Clip; at: number }) {
   return (
     <>
-      <Sequence from={at} layout="none"><Audio src={staticFile(clip.file)} /></Sequence>
+      <Sound clip={clip} at={at} />
       <Captions clip={clip} at={at} />
     </>
   );
@@ -140,53 +149,57 @@ const Page = ({ n, w, children }: { n: number; w: number; children?: ReactNode }
 );
 // Row positions on page 6, in PDF CSS pixels, measured from the app.
 const ROW = { egfr: 522, ldl: 688, tsh: 829, vitd: 947 };
+// ---------- 1. Meet Marcus ----------
 
-// ---------- 1. Hook: ten pages, one result ----------
+const facts = [
+  { d: icon.pill, t: "Takes blood pressure tablets", at: 84 },
+  { d: icon.users, t: "Dad had a heart attack at 61", at: 128 },
+] as const;
 
-function Hook({ len }: { len: number }) {
+function Patient({ len }: { len: number }) {
   const f = useCurrentFrame();
-  const spread = ramp(f, 22, 52);
-  const lift = pop(f, 176, 13);
-  const thumbW = 150;
+  const enter = pop(f, 4, 16);
   return (
     <Backdrop>
-      <AbsoluteFill style={{ opacity: fadeOut(f, len) }}>
-        <div style={{ position: "absolute", top: 120, left: 0, right: 0, textAlign: "center", ...outlined(132), opacity: ramp(f, 60, 68) * (1 - ramp(f, 168, 174)), transform: `scale(${0.9 + 0.1 * pop(f, 60, 12)})` }}>10 pages</div>
-        <div style={{ position: "absolute", top: 120, left: 0, right: 0, textAlign: "center", ...outlined(132), opacity: ramp(f, 174, 180), transform: `scale(${0.9 + 0.1 * pop(f, 174, 12)})` }}><span style={{ color: brand }}>1</span> result</div>
-        {Array.from({ length: 10 }, (_, i) => {
-          const drop = pop(f, i * 2, 16);
-          const x = interpolate(spread, [0, 1], [960 - thumbW / 2 + (i - 4.5) * 6, 960 - (10 * thumbW + 9 * 22) / 2 + i * (thumbW + 22)]);
-          const rot = interpolate(spread, [0, 1], [(i - 4.5) * 2.5, 0]);
-          const six = i === 5;
-          const dim = six ? 1 : interpolate(lift, [0, 1], [1, 0.35]);
-          return (
-            <div key={i} style={{ position: "absolute", left: x, top: 470, opacity: drop * dim, zIndex: six ? 5 : 1, transform: `translateY(${(1 - drop) * -120 - (six ? lift * 70 : 0)}px) rotate(${rot}deg) scale(${six ? 1 + lift * 0.9 : 1})`, transformOrigin: "50% 50%" }}>
-              <Page n={i + 1} w={thumbW}>
-                {six ? [ROW.egfr, ROW.ldl].map((y) => (
-                  <div key={y} style={{ position: "absolute", left: 4, right: 4, top: (y * thumbW) / PAGE_CSS_W - 2, height: 5, borderRadius: 2, background: red, opacity: lift * (0.55 + 0.45 * Math.sin(f / 5)) }} />
-                )) : null}
-              </Page>
-              {six ? <div style={{ position: "absolute", inset: -6, borderRadius: 4, boxShadow: `0 0 0 ${3 * lift}px ${red}`, opacity: lift }} /> : null}
+      <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", opacity: fadeOut(f, len) }}>
+        <div style={{ ...card, width: 860, padding: "44px 48px", opacity: enter, transform: `translateY(${(1 - enter) * 40}px) scale(${0.96 + 0.04 * enter})` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+            <span style={{ width: 120, height: 120, borderRadius: 99, background: "#FEF2F2", color: primary, display: "grid", placeItems: "center", fontSize: 44, fontWeight: 700 }}>MB</span>
+            <div>
+              <div style={{ fontSize: 22, color: muted, fontWeight: 500 }}>Patient</div>
+              <div style={{ fontSize: 64, fontWeight: 800, letterSpacing: -2, lineHeight: 1.1 }}>Marcus Bell</div>
+              <div style={{ fontSize: 28, color: muted, marginTop: 2 }}>51 years old</div>
             </div>
-          );
-        })}
+          </div>
+          <div style={{ display: "grid", gap: 14, marginTop: 34 }}>
+            {facts.map((x) => {
+              const p = pop(f, x.at, 14);
+              return (
+                <div key={x.t} style={{ display: "flex", alignItems: "center", gap: 18, padding: "16px 20px", borderRadius: 12, background: soft, opacity: p, transform: `translateY(${(1 - p) * 16}px)` }}>
+                  <span style={{ width: 48, height: 48, borderRadius: 12, background: "white", display: "grid", placeItems: "center", boxShadow: `0 0 0 1px ${line}` }}><Icon d={x.d} size={24} color={primary} /></span>
+                  <span style={{ fontSize: 30, fontWeight: 600 }}>{x.t}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </AbsoluteFill>
-      <Voice clip={vo.hook} at={8} />
+      <Voice clip={vo.patient} at={8} />
     </Backdrop>
   );
 }
 
-// ---------- 2. Consult: an AI scribe drafts the notes ----------
+// ---------- 2. Consult: an AI note-taker writes up the visit ----------
 
 const said = [
-  { who: "Doctor", text: "How have you been on the new blood pressure tablets?", at: 10 },
-  { who: "Marcus", text: "Fine. Dad had a heart attack at sixty, so I worry.", at: 42 },
-  { who: "Doctor", text: "Let's check your bloods. Kidneys and cholesterol.", at: 76 },
+  { who: "Doctor", text: "How have you been on the blood pressure tablets?", at: 8 },
+  { who: "Marcus", text: "Fine. Dad had a heart attack at sixty-one, so I worry.", at: 40 },
+  { who: "Doctor", text: "Let's check your kidneys and your cholesterol.", at: 74 },
 ] as const;
 const drafted = [
-  { k: "Medicine", v: "Blood pressure tablets", at: 62 },
-  { k: "Family history", v: "Father, heart attack at 60", at: 92 },
-  { k: "Plan", v: "Blood tests: kidneys, cholesterol, thyroid", at: 122 },
+  { k: "Medicine", v: "Blood pressure tablets", at: 56 },
+  { k: "Family history", v: "Dad, heart attack at 61", at: 84 },
+  { k: "Plan", v: "Blood test: kidneys and cholesterol", at: 122 },
 ] as const;
 
 function Consult({ len }: { len: number }) {
@@ -195,16 +208,16 @@ function Consult({ len }: { len: number }) {
   const listening = 0.5 + 0.5 * Math.sin(f / 6);
   return (
     <Backdrop>
-      <div style={{ ...card, position: "absolute", left: 150, top: 150, width: 1620, height: 800, overflow: "hidden", opacity: enter * fadeOut(f, len), transform: `translateY(${(1 - enter) * 50}px)` }}>
+      <div style={{ ...card, position: "absolute", left: 150, top: 120, width: 1620, height: 800, overflow: "hidden", opacity: enter * fadeOut(f, len), transform: `translateY(${(1 - enter) * 50}px)` }}>
         <div style={{ height: 70, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 30px", borderBottom: `1px solid ${line}` }}>
-          <span style={{ fontSize: 22 }}><b>Consult</b> <span style={{ color: muted }}>· Marcus Bell, 51 · Annual review</span></span>
+          <span style={{ fontSize: 22 }}><b>Appointment</b> <span style={{ color: muted }}>· Marcus Bell, 51 · 9:10 am</span></span>
           <span style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 18px", borderRadius: 99, background: "#FEF2F2", color: primary, fontSize: 18, fontWeight: 600, boxShadow: `0 0 0 ${2 + listening * 5}px rgba(220,38,38,${0.12 + 0.1 * listening})` }}>
             <Icon d={icon.mic} size={19} color={primary} />AI note-taker listening
           </span>
         </div>
         <div style={{ display: "flex", height: 730 }}>
           <div style={{ flex: 1, padding: "30px 36px", position: "relative" }}>
-            <div style={{ ...tag, fontSize: 16, color: muted }}>Live transcript</div>
+            <div style={{ fontSize: 18, fontWeight: 600, color: muted }}>What was said</div>
             <div style={{ display: "grid", gap: 24, marginTop: 22 }}>
               {said.map((l) => f >= l.at ? (
                 <div key={l.at} style={{ display: "flex", gap: 16, fontSize: 27, lineHeight: 1.35 }}>
@@ -213,8 +226,7 @@ function Consult({ len }: { len: number }) {
                 </div>
               ) : null)}
             </div>
-            {/* The voice, as a live waveform. */}
-            <div style={{ position: "absolute", left: 36, right: 36, bottom: 40, height: 150, display: "flex", alignItems: "center", gap: 6 }}>
+            <div style={{ position: "absolute", left: 36, right: 36, bottom: 60, height: 150, display: "flex", alignItems: "center", gap: 6 }}>
               {Array.from({ length: 64 }, (_, i) => {
                 const h = 10 + Math.abs(Math.sin(f / 4 + i * 0.55) * Math.cos(f / 9 + i * 0.21)) * 130;
                 return <div key={i} style={{ flex: 1, height: h, borderRadius: 6, background: i % 2 ? brand : primary, opacity: 0.25 + 0.75 * (h / 140) }} />;
@@ -222,8 +234,11 @@ function Consult({ len }: { len: number }) {
             </div>
           </div>
           <div style={{ width: 600, background: "#FAFAFA", borderLeft: `1px solid ${line}`, padding: "30px 30px", display: "grid", alignContent: "start", gap: 18 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, ...tag, fontSize: 16 }}>
-              <Icon d={icon.sparkles} size={18} color={brand} />Notes drafted for the doctor
+            <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 18, fontWeight: 600, color: primary }}>
+              <Icon d={icon.sparkles} size={18} color={brand} />Notes written for the doctor
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, justifySelf: "start", padding: "10px 16px", borderRadius: 10, background: primary, color: "white", fontSize: 20, fontWeight: 600, opacity: pop(f, 178, 13), transform: `scale(${0.8 + 0.2 * pop(f, 178, 13)})`, order: 9 }}>
+              <Icon d={icon.flask} size={20} color="white" />Blood test sent to the lab
             </div>
             {drafted.map((d) => {
               const p = pop(f, d.at, 15);
@@ -237,380 +252,308 @@ function Consult({ len }: { len: number }) {
           </div>
         </div>
       </div>
-      <Voice clip={vo.consult} at={6} />
+      <Voice clip={vo.consult} at={4} />
     </Backdrop>
   );
 }
 
-// ---------- 3. Lab: order out, report back ----------
+// ---------- 3. Results back that afternoon, ten patients later ----------
 
-function Lab({ len }: { len: number }) {
+const seen = ["Priya Shah", "Tom Reid", "Ana Costa", "Joe Park", "Lena Moss", "Sam Okoro", "Mia Chen", "Raj Patel", "Eve Hart", "Ben Ruiz"];
+const initials = (n: string) => n.split(" ").map((w) => w[0]).join("");
+
+function Forgot({ len }: { len: number }) {
   const f = useCurrentFrame();
-  const enter = pop(f, 0, 200);
-  const sent = f >= 26;
-  const shrink = ramp(f, 28, 40);
-  const travel = ramp(f, 34, 60);
-  const arrive = pop(f, 60, 10);
-  const hours = ramp(f, 64, 100);
-  const minutes = Math.round(interpolate(hours, [0, 1], [9 * 60 + 10, 14 * 60 + 32]));
+  const back = pop(f, 10, 14);
+  const minutes = Math.round(interpolate(ramp(f, 6, 40), [0, 1], [9 * 60 + 20, 14 * 60 + 32]));
   const clock = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-  const back = pop(f, 104, 13);
-  // Order card to lab along a curve.
-  const P0 = [700, 560], C = [1050, 300], P2 = [1440, 560];
-  const at = (t: number) => [0, 1].map((k) => (1 - t) ** 2 * P0[k] + 2 * (1 - t) * t * C[k] + t ** 2 * P2[k]);
-  const [dx, dy] = at(travel);
+  const zero = 1 - ramp(f, 70, 80);
+  const one = ramp(f, 74, 84) * (1 - ramp(f, 172, 182));
+  const count = seen.filter((_, i) => f >= 84 + i * 7).length;
+  const blur = ramp(f, 90, 160);
+  const two = ramp(f, 178, 188);
+  const spread = ramp(f, 196, 222);
+  const thumbW = 132;
+  return (
+    <Backdrop>
+      <AbsoluteFill style={{ opacity: fadeOut(f, len), fontFamily: ui, color: ink }}>
+        <div style={{ opacity: zero }}>
+          <div style={{ position: "absolute", top: 260, left: 0, right: 0, textAlign: "center", fontSize: 150, fontWeight: 800, letterSpacing: -5 }}>{clock}</div>
+          <div style={{ ...card, position: "absolute", left: 960 - 290, top: 500, width: 580, padding: "22px 24px", display: "flex", gap: 16, alignItems: "center", opacity: back, transform: `translateY(${(1 - back) * 30}px)` }}>
+            <span style={{ width: 56, height: 56, borderRadius: 14, background: "#FEF2F2", display: "grid", placeItems: "center", flexShrink: 0 }}><Icon d={icon.bell} size={28} color={primary} /></span>
+            <div>
+              <div style={{ fontSize: 18, color: muted }}>Results back from the lab</div>
+              <div style={{ fontSize: 26, fontWeight: 600, marginTop: 2 }}>Blood test, Marcus Bell</div>
+            </div>
+          </div>
+        </div>
+        <div style={{ opacity: one }}>
+          <div style={{ position: "absolute", top: 140, left: 0, right: 0, textAlign: "center" }}>
+            <div style={outlined(84)}><span style={{ color: brand }}>{count}</span> more patients</div>
+            <div style={{ fontSize: 30, color: muted, marginTop: 6 }}>seen since Marcus's check-up</div>
+          </div>
+          <div style={{ ...card, position: "absolute", left: 170, top: 420, width: 300, padding: 26, textAlign: "center", opacity: 1 - 0.65 * blur, filter: `blur(${blur * 3}px) grayscale(${blur})` }}>
+            <span style={{ width: 90, height: 90, margin: "0 auto", borderRadius: 99, background: "#FEF2F2", color: primary, display: "grid", placeItems: "center", fontSize: 32, fontWeight: 700 }}>MB</span>
+            <div style={{ fontSize: 28, fontWeight: 700, marginTop: 14 }}>Marcus Bell</div>
+            <div style={{ fontSize: 20, color: muted }}>9:10 am</div>
+          </div>
+          {seen.map((n, i) => {
+            const p = pop(f, 84 + i * 7, 15);
+            return (
+              <div key={n} style={{ ...card, position: "absolute", left: 560 + (i % 5) * 252, top: 400 + Math.floor(i / 5) * 190, width: 228, height: 160, display: "grid", placeItems: "center", alignContent: "center", gap: 8, opacity: p, transform: `scale(${0.8 + 0.2 * p})` }}>
+                <span style={{ width: 56, height: 56, borderRadius: 99, background: soft, display: "grid", placeItems: "center", fontSize: 20, fontWeight: 700 }}>{initials(n)}</span>
+                <div style={{ fontSize: 20, fontWeight: 600 }}>{n}</div>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ opacity: two }}>
+          <div style={{ ...card, position: "absolute", left: 660, top: 130, width: 600, height: 100, padding: "0 26px", display: "flex", alignItems: "center", justifyContent: "space-between", boxShadow: `0 0 0 3px ${brand}, 0 30px 80px rgba(29,26,23,0.14)` }}>
+            <div>
+              <div style={{ fontSize: 26, fontWeight: 600 }}>Blood test</div>
+              <div style={{ fontSize: 19, color: muted }}>Marcus Bell</div>
+            </div>
+            <span style={{ fontSize: 18, color: muted }}>To review</span>
+          </div>
+          {Array.from({ length: 10 }, (_, i) => {
+            const x = interpolate(spread, [0, 1], [960 - thumbW / 2, 960 - (10 * thumbW + 9 * 18) / 2 + i * (thumbW + 18)]);
+            return <div key={i} style={{ position: "absolute", left: x, top: 290, opacity: spread, transform: `rotate(${(1 - spread) * (i - 4.5) * 3}deg)` }}><Page n={i + 1} w={thumbW} /></div>;
+          })}
+          <div style={{ position: "absolute", top: 540, left: 0, right: 0, textAlign: "center", ...outlined(84), opacity: ramp(f, 210, 220) }}><span style={{ color: brand }}>10</span> pages long</div>
+        </div>
+      </AbsoluteFill>
+      <Voice clip={vo.forgot} at={4} />
+    </Backdrop>
+  );
+}
+
+// ---------- 4. RedReports: the AI reads the report against the visit ----------
+
+const context = [
+  { d: icon.pill, t: "Blood pressure tablets", row: ROW.egfr, label: "Kidney function: lower than last year", at: 172 },
+  { d: icon.users, t: "Dad: heart attack at 61", row: ROW.ldl, label: "Cholesterol: above target", at: 184 },
+  { d: icon.flask, t: "Asked to check kidneys and cholesterol" },
+] as const;
+// Page 6, zoomed and cropped around the two flagged rows.
+const ZOOM = { x: 860, y: 250, w: 900, h: 480 };
+const ZS = ZOOM.w / PAGE_CSS_W;
+const ZOFF = 605 * ZS - ZOOM.h / 2;
+const zoomRowY = (row: number) => ZOOM.y + row * ZS - ZOFF + 10 * ZS;
+
+function Scan({ len }: { len: number }) {
+  const f = useCurrentFrame();
+  const left = pop(f, 8, 16);
+  const focus = pop(f, 158, 15);
+  const read = Math.min(10, Math.max(0, Math.floor((f - 78) / 7) + 1));
+  const TW = 150, TH = (PAGE_CSS_H * TW) / PAGE_CSS_W;
   return (
     <Backdrop>
       <AbsoluteFill style={{ opacity: fadeOut(f, len) }}>
-        <svg width={1920} height={1080} style={{ position: "absolute" }}>
-          <path d={`M${P0[0]} ${P0[1]} Q${C[0]} ${C[1]} ${P2[0]} ${P2[1]}`} fill="none" stroke={line} strokeWidth={4} strokeDasharray="10 12" />
-          <path d={`M${P0[0]} ${P0[1]} Q${C[0]} ${C[1]} ${P2[0]} ${P2[1]}`} fill="none" stroke={brand} strokeWidth={4} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - travel} />
-        </svg>
-        <div style={{ ...card, position: "absolute", left: 190, top: 330, width: 520, padding: 32, opacity: enter * (1 - shrink), transform: `scale(${1 - shrink * 0.6})`, transformOrigin: "100% 50%" }}>
-          <div style={{ fontSize: 17, color: muted }}>Lab order · DEMO-108</div>
-          <div style={{ fontSize: 32, fontWeight: 600, marginTop: 4 }}>Annual health check</div>
-          <div style={{ display: "grid", gap: 10, marginTop: 20 }}>
-            {["eGFR", "LDL cholesterol", "TSH", "Vitamin D"].map((t, i) => {
-              const on = pop(f, 2 + i * 4, 14);
+        <div style={{ ...card, position: "absolute", left: 100, top: 220, width: 580, padding: "26px 28px", opacity: left, transform: `translateX(${(1 - left) * -60}px)` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}><Logo size={36} /><span style={{ fontSize: 24, fontWeight: 700 }}>RedReports</span></div>
+          <div style={{ fontSize: 30, fontWeight: 700, marginTop: 18 }}>Marcus Bell, 51</div>
+          <div style={{ fontSize: 19, color: muted, marginTop: 2 }}>From his appointment this morning</div>
+          <div style={{ display: "grid", gap: 12, marginTop: 20 }}>
+            {context.map((c, i) => {
+              const p = pop(f, 22 + i * 10, 14);
+              const hit = "at" in c ? pop(f, c.at, 14) : 0;
               return (
-                <div key={t} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 22 }}>
-                  <span style={{ width: 26, height: 26, borderRadius: 7, background: primary, display: "grid", placeItems: "center", transform: `scale(${on})` }}><Icon d={icon.check} size={16} color="white" stroke={3} /></span>{t}
+                <div key={c.t} style={{ height: 66, display: "flex", alignItems: "center", gap: 14, padding: "0 16px", borderRadius: 12, background: hit > 0.5 ? "#FEF2F2" : soft, boxShadow: hit > 0.5 ? `0 0 0 2px ${brand}` : undefined, opacity: p, fontSize: 22, fontWeight: 600 }}>
+                  <Icon d={c.d} size={22} color={primary} />{c.t}
                 </div>
               );
             })}
           </div>
-          <div style={{ marginTop: 24, height: 58, borderRadius: 10, background: primary, color: "white", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, fontSize: 21, fontWeight: 600 }}>
-            <Icon d={sent ? icon.check : icon.send} size={20} color="white" />{sent ? "Sent" : "Send to lab"}
-          </div>
         </div>
-        {travel > 0 && travel < 1 ? <div style={{ position: "absolute", left: dx - 14, top: dy - 14, width: 28, height: 28, borderRadius: 99, background: brand, boxShadow: `0 0 0 8px rgba(220,38,38,0.2)` }} /> : null}
-        {/* The lab: an analyser that spins while hours pass. */}
-        <div style={{ position: "absolute", left: P2[0] - 110, top: P2[1] - 110, width: 220, height: 220 }}>
-          <svg width={220} height={220} style={{ position: "absolute", transform: `rotate(${f * 4}deg)`, opacity: ramp(f, 58, 66) * (1 - ramp(f, 100, 108)) }}>
-            <circle cx={110} cy={110} r={104} fill="none" stroke={brand} strokeWidth={5} strokeDasharray="6 18" strokeLinecap="round" />
-          </svg>
-          <div style={{ position: "absolute", inset: 22, borderRadius: 99, background: "white", boxShadow: `0 0 0 ${3 + arrive * 3}px ${travel >= 1 ? primary : line}, 0 20px 50px rgba(29,26,23,0.12)`, display: "grid", placeItems: "center", transform: `scale(${0.9 + 0.1 * arrive})` }}>
-            <Icon d={icon.flask} size={70} color={travel >= 1 ? primary : muted} stroke={1.8} />
-          </div>
-          <div style={{ position: "absolute", top: 236, left: -60, right: -60, textAlign: "center", ...tag, fontSize: 18, color: ink }}>Synthetic Pathology</div>
-          <div style={{ position: "absolute", top: 272, left: -60, right: -60, textAlign: "center", fontFamily: ui, fontWeight: 700, fontSize: 54, color: ink, opacity: ramp(f, 62, 68) }}>{clock}</div>
+        <div style={{ position: "absolute", left: 860, top: 150, display: "flex", alignItems: "center", gap: 10, padding: "10px 18px", borderRadius: 99, background: "#FEF2F2", color: primary, fontFamily: ui, fontSize: 22, fontWeight: 600, opacity: ramp(f, 70, 78) * (1 - focus) }}>
+          <Icon d={icon.sparkles} size={20} color={brand} />AI reading page {read} of 10
         </div>
-        {/* Ten pages fan out of the lab and the report lands. */}
         {Array.from({ length: 10 }, (_, i) => {
-          const p = pop(f, 104 + i * 2, 15);
-          return <div key={i} style={{ position: "absolute", left: P2[0] - 40, top: P2[1] - 56, opacity: p * (1 - ramp(f, 140, 150)), transform: `translate(${-p * (380 + i * 18)}px, ${p * (i - 4.5) * 34}px) rotate(${(i - 4.5) * 5 * p}deg)` }}><Page n={i + 1} w={80} /></div>;
-        })}
-        <div style={{ ...card, position: "absolute", right: 70, top: 150, width: 540, padding: "20px 22px", display: "flex", gap: 16, alignItems: "center", opacity: back, transform: `translateY(${(1 - back) * -60}px)` }}>
-          <span style={{ width: 54, height: 54, borderRadius: 14, background: "#FEF2F2", display: "grid", placeItems: "center", flexShrink: 0 }}><Icon d={icon.bell} size={26} color={primary} /></span>
-          <div>
-            <div style={{ fontSize: 16, color: muted }}>New report · 14:32</div>
-            <div style={{ fontSize: 22, fontWeight: 600, marginTop: 2 }}>Annual health check, Marcus Bell</div>
-            <div style={{ fontSize: 17, color: red, marginTop: 2, fontWeight: 500 }}>10 pages · 2 lab flags</div>
-          </div>
-        </div>
-      </AbsoluteFill>
-      <Pointer f={f} keys={[[0, 900, 900], [20, 450, 720], [30, 455, 724], [50, 700, 980]]} clicks={[26]} />
-      <Voice clip={vo.lab} at={4} />
-    </Backdrop>
-  );
-}
-
-// ---------- 4. Today: the GP hunts ----------
-
-const pains = [
-  { d: icon.files, t: "Every page, scroll by scroll", at: 50 },
-  { d: icon.clock, t: "Squeezed between appointments", at: 100 },
-  { d: icon.search, t: "Looking for anything unusual", at: 152 },
-  { d: icon.unlink, t: "No reminder why it was ordered", at: 200 },
-] as const;
-
-function Before({ len }: { len: number }) {
-  const f = useCurrentFrame();
-  const enter = pop(f, 0, 200);
-  const W = 700;
-  const PH = (PAGE_CSS_H * W) / PAGE_CSS_W;
-  const step = PH + 20;
-  const target = 5 * step + (ROW.egfr * W) / PAGE_CSS_W - 300;
-  const keys = [[0, 0], [40, 0.7 * step], [58, 0.5 * step], [100, 2.1 * step], [118, 1.9 * step], [168, 3.5 * step], [192, 3.2 * step], [250, target]] as const;
-  const scroll = track(f, keys);
-  const speed = Math.abs(track(f + 1, keys) - scroll);
-  const found = pop(f, 258, 12);
-  return (
-    <Backdrop>
-      <div style={{ position: "absolute", left: 90, top: 150, width: 1000, height: 830, borderRadius: 12, overflow: "hidden", background: "#D9D9D9", boxShadow: "0 30px 80px rgba(29,26,23,0.15)", opacity: enter * fadeOut(f, len), transform: `translateY(${(1 - enter) * 40}px)` }}>
-        <div style={{ height: 50, background: "#F2F2F2", borderBottom: "1px solid #CFCFCF", display: "flex", alignItems: "center", gap: 10, padding: "0 18px", fontFamily: ui, fontSize: 17, color: "#555" }}>
-          {["#FF5F57", "#FEBC2E", "#28C840"].map((c) => <span key={c} style={{ width: 13, height: 13, borderRadius: 99, background: c }} />)}
-          <span style={{ marginLeft: 14 }}>annual-health-check.pdf</span>
-          <span style={{ marginLeft: "auto" }}>Page {Math.min(10, Math.floor((scroll + 300) / step) + 1)} of 10</span>
-        </div>
-        <div style={{ position: "absolute", top: 50, left: 0, right: 0, bottom: 0, overflow: "hidden" }}>
-          <div style={{ position: "absolute", left: 150, top: 20 - scroll, display: "grid", gap: 20, filter: speed > 6 ? `blur(${Math.min(5, speed / 30)}px)` : undefined }}>
-            {Array.from({ length: 10 }, (_, i) => (
-              <Page key={i} n={i + 1} w={W}>
-                {i === 5 ? <div style={{ position: "absolute", left: 20, right: 20, top: (ROW.egfr * W) / PAGE_CSS_W - 6, height: 30, borderRadius: 6, boxShadow: `0 0 0 ${4 * found}px ${red}`, background: `rgba(220,38,38,${0.12 * found})` }} /> : null}
-              </Page>
-            ))}
-          </div>
-        </div>
-        <div style={{ position: "absolute", left: 300, top: 262, opacity: found, transform: `scale(${found})` }}>
-          <span style={{ fontFamily: ui, fontWeight: 600, fontSize: 22, color: "white", background: red, padding: "8px 14px", borderRadius: 8, whiteSpace: "nowrap" }}>Kidneys working less well than last year</span>
-        </div>
-      </div>
-      <div style={{ position: "absolute", left: 1150, top: 200, width: 680, display: "grid", gap: 22 }}>
-        {pains.map((p) => {
-          const s = pop(f, p.at, 13);
+          const t = ramp(f, 78 + i * 7, 90 + i * 7);
+          const done = f >= 90 + i * 7;
+          const six = i === 5;
+          const p = pop(f, 26 + i * 3, 16);
           return (
-            <div key={p.t} style={{ ...card, display: "flex", alignItems: "center", gap: 20, padding: "24px 26px", opacity: s * fadeOut(f, len), transform: `translateX(${(1 - s) * 80}px)` }}>
-              <span style={{ width: 60, height: 60, borderRadius: 14, background: "#FDECEC", display: "grid", placeItems: "center", flexShrink: 0 }}><Icon d={p.d} size={30} color={red} /></span>
-              <span style={{ fontSize: 30, fontWeight: 600 }}>{p.t}</span>
+            <div key={i} style={{ position: "absolute", left: 860 + (i % 5) * (TW + 26), top: 230 + Math.floor(i / 5) * (TH + 34), opacity: p * (done && !six ? 0.35 : 1) * (1 - focus), overflow: "hidden" }}>
+              <Page n={i + 1} w={TW}>
+                {t > 0 && t < 1 ? <>
+                  <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: t * TH, background: "linear-gradient(transparent 70%, rgba(220,38,38,0.18))" }} />
+                  <div style={{ position: "absolute", left: -4, right: -4, top: t * TH - 2, height: 4, background: brand, boxShadow: `0 0 14px 4px rgba(220,38,38,0.55)` }} />
+                </> : null}
+                {six && done ? [ROW.egfr, ROW.ldl].map((y) => <div key={y} style={{ position: "absolute", left: 4, right: 4, top: (y * TW) / PAGE_CSS_W - 2, height: 5, borderRadius: 2, background: red }} />) : null}
+              </Page>
+              {six && done ? <div style={{ position: "absolute", inset: 0, boxShadow: `inset 0 0 0 3px ${red}` }} /> : null}
             </div>
           );
         })}
-      </div>
-      <Pointer f={f} keys={[[10, 700, 600], [60, 760, 640], [120, 720, 560], [200, 780, 620], [250, 640, 470]]} clicks={[]} />
-      <Voice clip={vo.before} at={4} />
+        <div style={{ ...card, position: "absolute", left: ZOOM.x, top: ZOOM.y, width: ZOOM.w, height: ZOOM.h, overflow: "hidden", opacity: focus, transform: `scale(${0.6 + 0.4 * focus})`, transformOrigin: "30% 50%" }}>
+          <div style={{ position: "absolute", left: 0, top: -ZOFF }}>
+            <Page n={6} w={ZOOM.w}>
+              {context.map((c) => "row" in c ? (
+                <div key={c.t} style={{ position: "absolute", left: 30 * ZS, top: c.row * ZS - 4, width: 876 * ZS, height: 26 * ZS, borderRadius: 4, background: `rgba(220,38,38,${0.14 * pop(f, c.at - 6, 14)})`, boxShadow: `0 0 0 ${2.5 * pop(f, c.at - 6, 14)}px ${red}` }} />
+              ) : null)}
+            </Page>
+          </div>
+        </div>
+        <svg width={1920} height={1080} style={{ position: "absolute", pointerEvents: "none" }}>
+          {context.map((c, i) => "row" in c ? (
+            <path key={c.t} d={`M 680 ${430 + i * 78} C 780 ${430 + i * 78}, 790 ${zoomRowY(c.row)}, ${ZOOM.x + 24} ${zoomRowY(c.row)}`} fill="none" stroke={brand} strokeWidth={3} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - ramp(f, c.at - 6, c.at + 14)} />
+          ) : null)}
+        </svg>
+        {context.map((c) => "row" in c ? (
+          <div key={c.t} style={{ position: "absolute", left: ZOOM.x + ZOOM.w - 430, top: zoomRowY(c.row) - 58, padding: "6px 12px", borderRadius: 8, background: red, color: "white", fontFamily: ui, fontSize: 20, fontWeight: 600, whiteSpace: "nowrap", opacity: pop(f, c.at + 8, 14), transform: `translateY(${(1 - pop(f, c.at + 8, 14)) * 10}px)` }}>{c.label}</div>
+        ) : null)}
+      </AbsoluteFill>
+      <Voice clip={vo.scan} at={4} />
     </Backdrop>
   );
 }
 
-// ---------- 5. With RedReports: the review screen, as the site draws it ----------
+// ---------- 5. The decision, as a simplified version of the review screen ----------
 
-const SIDE = 230;
-const DOC_R = 1120;
-const PAGE_W = 760;
-const P = PAGE_W / PAGE_CSS_W;
-const PAGE_H = PAGE_CSS_H * P;
-const GAP = 24;
-const DOC_TOP = 96;
-const DOC_X = (DOC_R - SIDE - PAGE_W) / 2;
-const box = (y: number) => ({ x: 38 * P, y: y * P, w: 868 * P, h: 20 * P });
-
-type Item = { id: keyof typeof ROW; n: number; name: string; plain: string; result: string; flag?: string; reason: string; state: "flag" | "normal"; text?: string; textStart?: number; perFrame?: number; decided: number };
-// The eGFR draft is what the model wrote for this report in tests/ai.
-const items: readonly Item[] = [
-  { id: "egfr", n: 1, name: "eGFR", plain: "Kidney function: lower than last year", result: "54 mL/min/1.73m2", flag: "Low", reason: "The lab flagged it Low: 54 against a range above 60.", state: "flag", text: "eGFR 54, down from 68 a year ago, on ramipril. Repeat eGFR with urine ACR to confirm, and review BP and medications.", textStart: 242, perFrame: 3.6, decided: 362 },
-  { id: "ldl", n: 2, name: "LDL cholesterol", plain: "Cholesterol: above target", result: "4.9 mmol/L", flag: "High", reason: "The lab flagged it High: 4.9 against a target below 3.5.", state: "flag", text: "Family history of early heart disease. Discuss starting a statin.", textStart: 402, perFrame: 1.8, decided: 472 },
-  { id: "tsh", n: 3, name: "TSH", plain: "Thyroid: normal", result: "1.8 mIU/L", reason: "Inside the lab range of 0.4 to 4.0, no flag.", state: "normal", decided: 500 },
-  { id: "vitd", n: 4, name: "Vitamin D", plain: "Vitamin D: normal", result: "62 nmol/L", reason: "Inside the lab range of 50 to 150, no flag.", state: "normal", decided: 527 },
+type Result = { name: string; sub: string; value: string; unit: string; flag: string; bad: boolean; why?: string; draft?: readonly [string, string]; edit?: string; active: number; typeAt?: readonly [number, number]; decided: number };
+const results: readonly Result[] = [
+  { name: "Kidney function", sub: "Lower than last year (68)", value: "54", unit: "eGFR", flag: "Low", bad: true, why: "His blood pressure tablets can affect the kidneys, so a drop needs a closer look.", draft: ["Down from 68 to 54 in a year, on blood pressure tablets. Repeat the test with a urine check and ", "review his medicines."], edit: "see him in two weeks.", active: 0, typeAt: [212, 245], decided: 302 },
+  { name: "Cholesterol", sub: "Above target (3.5)", value: "4.9", unit: "LDL", flag: "High", bad: true, why: "His dad had a heart attack at 61, so high cholesterol matters more for him.", draft: ["Up from 3.9 to 4.9. Talk about starting a cholesterol tablet.", ""], active: 306, typeAt: [312, 330], decided: 347 },
+  { name: "Thyroid", sub: "Normal", value: "1.8", unit: "TSH", flag: "Normal", bad: false, active: 349, decided: 364 },
+  { name: "Vitamin D", sub: "Normal", value: "62", unit: "nmol/L", flag: "Normal", bad: false, active: 366, decided: 377 },
 ];
-const SIGNED = 572;
-const colorOf = (it: Item) => (it.state === "flag" ? red : green);
-const activeAt = (f: number) => items.find((it) => f < it.decided) ?? items[items.length - 1];
-const noteAt = (it: Item, f: number) => (it.text && it.textStart !== undefined ? typed(it.text, f, it.textStart, it.perFrame ?? 2) : "");
-const scrollAt = (f: number) => track(f, [[100, 0], [168, 5 * (PAGE_H + GAP) + ROW.egfr * P - 230]]);
-
-function Marks({ f }: { f: number }) {
-  const active = activeAt(f);
-  const signed = f >= SIGNED;
-  return (
-    <>
-      {items.map((it, i) => {
-        const b = box(ROW[it.id]);
-        const show = ramp(f, 170 + i * 4, 182 + i * 4);
-        const on = !signed && active.id === it.id;
-        const done = f >= it.decided;
-        const c = colorOf(it);
-        const badge = 19;
-        return (
-          <div key={it.id} style={{ position: "absolute", left: b.x, top: b.y, width: b.w * show, height: b.h, borderLeft: `3px solid ${c}`, borderRadius: 3, background: on ? `color-mix(in oklab, ${c} 20%, transparent)` : "transparent", boxShadow: on ? `0 0 0 1.5px ${c}` : undefined }}>
-            <div style={{ position: "absolute", left: -badge - 4, top: (b.h - badge) / 2, width: badge, height: badge, borderRadius: 99, display: "grid", placeItems: "center", background: done ? c : "white", boxShadow: `0 0 0 1.5px ${c}`, fontFamily: ui, fontSize: 11, fontWeight: 700, color: ink, opacity: show, transform: `scale(${done ? interpolate(pop(f, it.decided, 12), [0, 1], [0.6, 1]) : 1})` }}>
-              {done ? <Icon d={icon.check} size={12} color="white" stroke={3.4} /> : it.n}
-            </div>
-          </div>
-        );
-      })}
-      {!signed && f >= 190 ? (
-        <div style={{ position: "absolute", left: box(ROW[active.id]).x + 300, top: box(ROW[active.id]).y - 30, padding: "4px 10px", borderRadius: 6, background: ink, color: "white", fontFamily: ui, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", zIndex: 3 }}>{active.plain}</div>
-      ) : null}
-      {f >= 364 && f < 400 ? (
-        <div style={{ position: "absolute", left: box(ROW.egfr).x + box(ROW.egfr).w - 236, top: box(ROW.egfr).y - 30, padding: "4px 10px", borderRadius: 6, background: red, color: "white", fontFamily: ui, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", zIndex: 3, opacity: pop(f, 364, 14) }}>Doctor's note saved on this line</div>
-      ) : null}
-      {items.map((it) => {
-        const text = noteAt(it, f);
-        if (!text) return null;
-        const b = box(ROW[it.id]);
-        const c = colorOf(it);
-        const open = !signed && activeAt(f).id === it.id;
-        return open ? (
-          <div key={it.id} style={{ position: "absolute", top: b.y + b.h + 5, left: b.x + b.w - 340, width: 340, padding: "7px 10px", borderRadius: 8, background: "white", border: `1px solid color-mix(in oklab, ${c} 45%, transparent)`, boxShadow: "0 6px 20px rgba(29,26,23,0.12)", display: "flex", gap: 7, fontFamily: ui, fontSize: 13, lineHeight: 1.35, color: ink, zIndex: 2 }}>
-            <div style={{ marginTop: 1 }}><Icon d={icon.note} size={14} color={c} /></div>
-            <span>{text}</span>
-          </div>
-        ) : (
-          <div key={it.id} style={{ position: "absolute", top: b.y + b.h / 2 - 9, left: b.x + b.w + 4, width: 18, height: 18, borderRadius: 99, background: "white", boxShadow: `0 0 0 1.5px ${c}`, display: "grid", placeItems: "center" }}>
-            <Icon d={icon.note} size={11} color={c} />
-          </div>
-        );
-      })}
-    </>
-  );
+const SIGN_READY = 377;
+const SIGNED_AT = 397;
+const tone = (r: Result) => (r.bad ? red : green);
+const current = (f: number) => [...results].reverse().find((r) => f >= r.active) ?? results[0];
+function draftAt(r: Result, f: number) {
+  if (!r.draft || !r.typeAt) return "";
+  const [base, tail] = r.draft;
+  const full = base + tail;
+  if (f < r.typeAt[1]) return typed(full, f, r.typeAt[0], full.length / (r.typeAt[1] - r.typeAt[0]));
+  if (!r.edit || f < 258) return full;
+  if (f < 266) return base + tail.slice(0, Math.max(0, Math.round(tail.length * (1 - (f - 258) / 8))));
+  return base + typed(r.edit, f, 266, r.edit.length / 16);
 }
 
-const Kbd = ({ k, on }: { k: string; on: boolean }) => <span style={{ fontSize: 11, padding: "1px 5px", borderRadius: 4, border: `1px solid ${on ? "rgba(255,255,255,0.5)" : line}`, opacity: 0.8 }}>{k}</span>;
+const RX = 960, RY = 150, RW = 820;
 
-function Panel({ f }: { f: number }) {
-  const it = activeAt(f);
-  const idx = items.indexOf(it);
-  const left = items.filter((x) => f < x.decided).length;
-  const signed = f >= SIGNED;
-  const ready = left === 0;
-  const show = ramp(f, 172, 190);
-  const text = noteAt(it, f);
-  const needs = it.state === "flag";
-  const decided = f >= it.decided;
-  const btn = (labelText: string, k: string, filled: boolean, off: boolean, size = 17): ReactNode => (
-    <div style={{ flex: 1, height: 54, borderRadius: 10, padding: "0 14px", display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: size, fontWeight: 500, background: filled ? primary : "white", color: filled ? "white" : off ? "#A3A3A3" : ink, border: filled ? "none" : `1px solid ${line}` }}>
-      {labelText}<Kbd k={k} on={filled} />
-    </div>
-  );
-  return (
-    <div style={{ position: "absolute", left: DOC_R, top: 52, width: 560, bottom: 0, borderLeft: `1px solid ${line}`, background: "white", fontFamily: ui, color: ink }}>
-      <div style={{ height: 44, display: "flex", gap: 6, alignItems: "center", padding: "0 16px", borderBottom: `1px solid ${line}` }}>
-        <Icon d={icon.left} size={18} color={ink} />
-        <div style={{ flex: 1, display: "flex", gap: 6, padding: "0 10px" }}>
-          {items.map((x) => <div key={x.id} style={{ flex: 1, height: 7, borderRadius: 9, background: colorOf(x), opacity: show * (f >= x.decided || x.id === it.id ? 1 : 0.3), outline: x.id === it.id && !signed ? `1.5px solid ${ink}` : undefined, outlineOffset: 2 }} />)}
-        </div>
-        <Icon d={icon.right} size={18} color={ink} />
-      </div>
-      <div style={{ padding: "22px 24px", opacity: show }}>
-        <div style={{ fontSize: 14, color: muted }}>Result {idx + 1} of 4 · {signed ? "Signed off" : `${left} left`}</div>
-        <div style={{ fontSize: 34, fontWeight: 600, marginTop: 6, letterSpacing: -0.5 }}>{it.name}</div>
-        <div style={{ display: "flex", gap: 12, alignItems: "baseline", marginTop: 6 }}>
-          <span style={{ fontSize: 21, fontWeight: 500 }}>{it.result}</span>
-          <span style={{ fontSize: 15, fontWeight: 500, color: colorOf(it) }}>{it.flag ? `Lab flag: ${it.flag}` : "No lab flag"}</span>
-        </div>
-        <div style={{ fontSize: 16, marginTop: 12, lineHeight: 1.45 }}>{it.reason}</div>
-        <div style={{ marginTop: 18, padding: 14, borderRadius: 10, background: soft, fontSize: 14, lineHeight: 1.8 }}>
-          <div><b>Ordered for:</b> Annual review for treated hypertension</div>
-          <div><b>Last visit, 28 Nov 2025:</b> Blood pressure controlled on ramipril…</div>
-        </div>
-      </div>
-      <div style={{ position: "absolute", left: 16, right: 16, top: 486, display: "grid", gap: 10, opacity: show }}>
-        <div style={{ fontSize: 15, fontWeight: 500 }}>Your reasoning{needs ? "" : " (optional)"}</div>
-        {it.id === "egfr" && f < 242 ? (
-          <div style={{ minHeight: 50, borderRadius: 10, border: `1px dashed ${f >= 234 ? ink : line}`, padding: "10px 12px", fontSize: 15, color: muted, display: "flex", gap: 8, alignItems: "center", background: f >= 234 ? "#FEF2F2" : "white" }}>
-            <Icon d={icon.sparkles} size={16} color={brand} />
-            <span style={{ flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><b style={{ color: ink }}>Use suggestion: </b>{items[0].text}</span><Kbd k="U" on={false} />
-          </div>
-        ) : null}
-        <div style={{ minHeight: 84, borderRadius: 10, border: `1.5px solid ${text && !decided ? brand : line}`, padding: "10px 12px", fontSize: 16, lineHeight: 1.4, color: text ? ink : "#A3A3A3" }}>
-          {text || (needs ? "Why you made this call" : "Add a note if needed")}
-          {text && !decided && Math.floor(f / 8) % 2 ? <span style={{ borderLeft: `2px solid ${ink}`, marginLeft: 1 }} /> : null}
-        </div>
-        {signed ? null : (
-          <div style={{ display: "flex", gap: 10 }}>
-            {needs ? <>{btn("Acknowledge", "A", decided || Boolean(text), !text)}{btn("Incorrect flag", "F", false, !text)}</> : btn("Acknowledge", "A", true, false)}
-          </div>
-        )}
-      </div>
-      <div style={{ position: "absolute", left: 16, right: 16, bottom: 16, height: 56, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", fontSize: 18, fontWeight: 500, background: ready ? primary : "white", color: ready ? "white" : "#A3A3A3", border: ready ? "none" : `1px solid ${line}`, opacity: show }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 10 }}>{signed ? <><Icon d={icon.check} size={18} color="white" stroke={3} />Signed off</> : ready ? "Sign off report" : `Sign off report (${left} left)`}</span>
-        <Kbd k="S" on={ready} />
-      </div>
-    </div>
-  );
-}
-
-const queue = [
-  ["Wound culture", "Ruth Adeyemi", 3], ["Colon resection", "Tomas Lindqvist", 4], ["Skin biopsy", "Grace Whitfield", 3],
-  ["STI screen", "Aisha Rahman", 6], ["Blood tests", "Ines Okafor", 4], ["Annual health check", "Marcus Bell", 4],
-] as const;
-
-function Sidebar({ f }: { f: number }) {
-  const signed = f >= SIGNED;
-  return (
-    <div style={{ position: "absolute", left: 0, top: 52, width: SIDE, bottom: 0, borderRight: `1px solid ${line}`, background: "white", fontFamily: ui, color: ink, padding: "14px 10px" }}>
-      <div style={{ width: 42, height: 42, borderRadius: 8, background: soft, display: "grid", placeItems: "center" }}><Icon d={icon.panel} size={18} color={ink} stroke={2} /></div>
-      <div style={{ fontSize: 13, color: muted, margin: "16px 4px 10px" }}>Most urgent first · {signed ? 5 : 6} to sign off</div>
-      {queue.map(([title, who, n]) => {
-        const mine = title === "Annual health check";
-        return (
-          <div key={title} style={{ padding: "9px 10px", borderRadius: 8, background: mine ? soft : "transparent", marginBottom: 4 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>{title}</span>
-              <span style={{ fontSize: 12, color: muted, whiteSpace: "nowrap" }}>{mine && signed ? "Signed off" : `${mine ? items.filter((x) => f < x.decided).length : n} to review`}</span>
-            </div>
-            <div style={{ fontSize: 13, color: muted, marginTop: 2 }}>{who}</div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// Cursor through the review, in window coordinates: [frame, x, y].
-const path = [[185, 1560, 980], [232, 1400, 592], [300, 1400, 596], [350, 1265, 689], [372, 1265, 692], [392, 1380, 610], [460, 1265, 689], [490, 1400, 689], [520, 1400, 689], [560, 1400, 901], [600, 1560, 980]] as const;
-const clicks = [238, 357, 397, 468, 496, 523, 568];
-// Local frame to the screen's own timeline, so each action lands on the line of voiceover that names it.
-const warp = [[0, 90], [140, 205], [150, 210], [200, 230], [212, 238], [230, 242], [340, 300], [365, 357], [372, 362], [450, 380], [505, 397], [590, 545], [700, 566], [715, 572], [760, 615]] as const;
-
-function Review({ len }: { len: number }) {
-  const local = useCurrentFrame();
-  const f = interpolate(local, warp.map((w) => w[0]), warp.map((w) => w[1]), clamp);
-  const enter = pop(f, 90, 200);
-  const cam = [[90, 1, 840, 472], [172, 1, 840, 472], [205, 1.42, 680, 350], [231, 1.42, 680, 350], [252, 1.18, 1050, 470], [372, 1.18, 1050, 470], [398, 1.25, 1000, 470], [470, 1.25, 1000, 470], [492, 1, 840, 472], [540, 1, 840, 472], [558, 1.35, 1350, 700], [578, 1.35, 1350, 700], [615, 1, 840, 472]] as const;
-  const z = track(f, cam.map(([k, v]) => [k, v]));
-  const fx = track(f, cam.map(([k, , v]) => [k, v]));
-  const fy = track(f, cam.map(([k, , , v]) => [k, v]));
-  const scroll = scrollAt(f);
-  const speed = Math.abs(scrollAt(f + 1) - scroll);
-  const page = Math.min(10, Math.floor((scroll + 300) / (PAGE_H + GAP)) + 1);
+function Decide({ len }: { len: number }) {
+  const f = useCurrentFrame();
+  const enter = pop(f, 0, 200);
+  const r = current(f);
+  const idx = results.indexOf(r);
+  const left = results.filter((x) => f < x.decided).length;
+  const signed = f >= SIGNED_AT;
+  const ready = f >= SIGN_READY;
+  const show = ramp(f, 20, 34);
+  const why = r.why ? pop(f, r === results[0] ? 150 : r.active + 4, 14) : 0;
+  const text = draftAt(r, f);
+  const edited = r.edit && f >= 282;
+  const pressed = f >= r.decided - 2;
   return (
     <Backdrop>
-      <div style={{ position: "absolute", width: 1680, height: 945, transformOrigin: "0 0", transform: `translate(${960 - fx * z}px, ${540 - fy * z + (1 - enter) * 60}px) scale(${z * (0.96 + enter * 0.04)})`, opacity: enter * fadeOut(local, len) }}>
-        <div style={{ position: "absolute", inset: 0, borderRadius: 16, overflow: "hidden", background: "white", boxShadow: "0 40px 100px rgba(29,26,23,0.16), 0 0 0 1px rgba(29,26,23,0.07)" }}>
-          <div style={{ height: 52, display: "flex", alignItems: "stretch", gap: 26, padding: "0 20px", borderBottom: `1px solid ${line}`, fontFamily: ui }}>
-            <span style={{ alignSelf: "center", display: "flex", alignItems: "center", gap: 9, fontWeight: 600, fontSize: 18, color: ink, marginRight: 8 }}><Logo size={28} />RedReports</span>
-            {["Inbox", "Review", "Patients", "Summary"].map((t) => <span key={t} style={{ alignSelf: "center", padding: "7px 12px", borderRadius: 8, fontSize: 15, fontWeight: 500, color: t === "Review" ? ink : muted, background: t === "Review" ? soft : "transparent" }}>{t}</span>)}
-            <span style={{ marginLeft: "auto", alignSelf: "center", fontSize: 13, fontWeight: 500, color: muted, border: `1px solid ${line}`, borderRadius: 99, padding: "4px 10px" }}>Synthetic data · Simulated suggestions</span>
+      <AbsoluteFill style={{ opacity: enter * fadeOut(f, len), transform: `translateY(${(1 - enter) * 40}px)`, fontFamily: ui, color: ink }}>
+        <div style={{ ...card, position: "absolute", left: 140, top: RY, width: 760, height: 700, padding: "28px 30px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}><Logo size={34} /><span style={{ fontSize: 24, fontWeight: 700 }}>Blood test · Marcus Bell</span></div>
+          <div style={{ fontSize: 19, color: muted, marginTop: 8 }}>The 4 results his doctor asked for, pulled from 10 pages</div>
+          <div style={{ display: "grid", gap: 12, marginTop: 26 }}>
+            {results.map((x, i) => {
+              const p = pop(f, 6 + i * 5, 15);
+              const on = !signed && x === r;
+              const done = f >= x.decided;
+              const call = x.bad ? pop(f, i === 0 ? 10 : 65, 12) : 1;
+              return (
+                <div key={x.name} style={{ height: 116, display: "flex", alignItems: "center", gap: 18, padding: "0 20px", borderRadius: 14, borderLeft: `5px solid ${tone(x)}`, background: on ? `color-mix(in oklab, ${tone(x)} 8%, white)` : soft, boxShadow: on ? `0 0 0 2px ${tone(x)}` : undefined, opacity: p, transform: `translateX(${(1 - p) * -30}px)` }}>
+                  <span style={{ width: 40, height: 40, borderRadius: 99, display: "grid", placeItems: "center", flexShrink: 0, background: done ? tone(x) : "white", boxShadow: `0 0 0 2px ${tone(x)}`, fontSize: 18, fontWeight: 700, transform: `scale(${done ? interpolate(pop(f, x.decided, 12), [0, 1], [0.6, 1]) : 1})` }}>
+                    {done ? <Icon d={icon.check} size={22} color="white" stroke={3.2} /> : i + 1}
+                  </span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 26, fontWeight: 600 }}>{x.name}</div>
+                    <div style={{ fontSize: 18, color: muted, marginTop: 2 }}>{x.sub}</div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ fontSize: 28, fontWeight: 700 }}>{x.value} <span style={{ fontSize: 16, color: muted, fontWeight: 500 }}>{x.unit}</span></div>
+                    <span style={{ display: "inline-block", marginTop: 4, padding: "2px 10px", borderRadius: 99, fontSize: 16, fontWeight: 600, color: tone(x), background: `color-mix(in oklab, ${tone(x)} 12%, white)`, transform: `scale(${0.85 + 0.15 * call})` }}>{x.flag}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-          <Sidebar f={f} />
-          <div style={{ position: "absolute", left: SIDE, top: 52, width: DOC_R - SIDE, height: 44, display: "flex", alignItems: "center", gap: 22, padding: "0 18px", borderBottom: `1px solid ${line}`, fontFamily: ui, fontSize: 15, color: muted, background: "white", zIndex: 1 }}>
-            <span style={{ flex: 1 }}><b style={{ color: ink, fontWeight: 600 }}>Annual health check</b> · Marcus Bell · DEMO-108 · Page {page} of 10</span>
-            <span style={{ color: ink }}>Key</span>
-            <Icon d={icon.minus} size={16} color={ink} /><span style={{ color: ink }}>80%</span><Icon d={icon.plus} size={16} color={ink} /><Icon d={icon.expand} size={16} color={ink} />
-          </div>
-          <div style={{ position: "absolute", left: SIDE, top: DOC_TOP, width: DOC_R - SIDE, bottom: 0, background: "#E8E8E8", overflow: "hidden" }}>
-            <div style={{ position: "absolute", left: DOC_X, top: 20 - scroll, display: "grid", gap: GAP, filter: speed > 4 ? `blur(${Math.min(6, speed / 25)}px)` : undefined }}>
-              {Array.from({ length: 10 }, (_, i) => <Page key={i} n={i + 1} w={PAGE_W}>{i === 5 ? <Marks f={f} /> : null}</Page>)}
-            </div>
-          </div>
-          <Panel f={f} />
         </div>
-        <Pointer f={f} keys={path} clicks={clicks} />
-      </div>
-      <Voice clip={vo.opens} at={10} />
-      <Voice clip={vo.egfr} at={150} />
-      <Voice clip={vo.signoff} at={590} />
+
+        <div style={{ ...card, position: "absolute", left: RX, top: RY, width: RW, height: 700, opacity: show }}>
+          <div style={{ position: "absolute", left: 36, right: 36, top: 34, display: "flex", gap: 8 }}>
+            {results.map((x) => <div key={x.name} style={{ flex: 1, height: 8, borderRadius: 9, background: tone(x), opacity: f >= x.decided || x === r ? 1 : 0.25 }} />)}
+          </div>
+          <div style={{ position: "absolute", left: 36, top: 62, fontSize: 18, color: muted }}>Result {idx + 1} of 4 · {signed ? "signed off" : `${left} left`}</div>
+          <div style={{ position: "absolute", left: 36, top: 92, fontSize: 44, fontWeight: 700, letterSpacing: -1 }}>{r.name}</div>
+          <div style={{ position: "absolute", left: 36, top: 154, fontSize: 24, fontWeight: 500 }}>{r.value} {r.unit} · <span style={{ color: tone(r) }}>{r.bad ? `Lab flag: ${r.flag}` : "No lab flag"}</span></div>
+          <div style={{ position: "absolute", left: 36, right: 36, top: 204, minHeight: 92, padding: "14px 18px", borderRadius: 12, background: "#FEF2F2", display: "flex", gap: 12, opacity: r.why ? why : 0, transform: `translateY(${(1 - why) * 10}px)` }}>
+            <Icon d={icon.sparkles} size={22} color={brand} />
+            <div style={{ fontSize: 20, lineHeight: 1.4 }}><b>Why it matters for Marcus: </b>{r.why}</div>
+          </div>
+          <div style={{ position: "absolute", left: 36, right: 36, top: 316, height: 150, padding: "14px 18px", borderRadius: 12, border: `2px solid ${text && !pressed ? brand : line}`, fontSize: 20, lineHeight: 1.45 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: 600, color: edited ? ink : primary, marginBottom: 4 }}>
+              <Icon d={edited ? icon.userCheck : icon.sparkles} size={16} color={edited ? ink : brand} />{r.bad ? (edited ? "AI draft, edited by the doctor" : "AI draft note") : "Note"}
+            </div>
+            {r.bad ? <span>{text}{text && !pressed && Math.floor(f / 8) % 2 ? <span style={{ borderLeft: `2px solid ${ink}`, marginLeft: 1 }} /> : null}</span> : <span style={{ color: muted }}>Normal result. Nothing to do.</span>}
+          </div>
+          <div style={{ position: "absolute", left: 36, right: 36, top: 490, display: "flex", gap: 14 }}>
+            {[["Acknowledge", true], ["Incorrect flag", false]].map(([label, main]) => (
+              <div key={String(label)} style={{ flex: 1, height: 64, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 600, background: main && pressed && !signed ? primary : "white", color: main && pressed && !signed ? "white" : main ? ink : muted, border: main && pressed && !signed ? "none" : `1.5px solid ${line}`, opacity: r.bad || main ? 1 : 0.5 }}>{label}</div>
+            ))}
+          </div>
+          <div style={{ position: "absolute", left: 36, right: 36, top: 600, height: 68, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, fontSize: 23, fontWeight: 600, background: ready ? primary : "white", color: ready ? "white" : "#A3A3A3", border: ready ? "none" : `1.5px solid ${line}` }}>
+            <Icon d={signed ? icon.check : ready ? icon.check : icon.lock} size={22} color={ready ? "white" : "#A3A3A3"} stroke={2.6} />
+            {signed ? "Signed off" : ready ? "Sign off report" : `Sign off report (${left} left)`}
+          </div>
+        </div>
+      </AbsoluteFill>
+      <Pointer f={f} keys={[[200, 1500, 900], [238, 1400, 556], [282, 1400, 556], [292, 1180, 676], [380, 1180, 676], [390, 1370, 788], [420, 1370, 788]]} clicks={[300, 345, 362, 375, 395]} />
+      <Voice clip={vo.kidney} at={4} />
+      <Voice clip={vo.each} at={118} />
     </Backdrop>
   );
 }
 
-// ---------- 6. The note check, on the real app ----------
+// ---------- 6. What doesn't add up: the note says one thing, the lab another ----------
 
 function Conflict({ len }: { len: number }) {
   const f = useCurrentFrame();
-  const FIT = 1760 / 3200;
-  const cam = [[0, 1, 1600, 900], [86, 1, 1600, 900], [116, 2.1, 2820, 430], [168, 2.1, 2820, 430], [196, 1.9, 1460, 755], [222, 1.9, 1460, 755], [250, 1.08, 1700, 640]] as const;
-  const z = track(f, cam.map(([k, v]) => [k, v]));
-  const x = track(f, cam.map(([k, , v]) => [k, v]));
-  const y = track(f, cam.map(([k, , , v]) => [k, v]));
-  const k = FIT * z;
-  const ring = (bx: number, by: number, bw: number, bh: number, at: number) => {
-    const on = pop(f, at, 12);
-    return <div style={{ position: "absolute", left: bx - 14, top: by - 14, width: bw + 28, height: bh + 28, borderRadius: 18, border: `${7 / z}px solid ${violet}`, opacity: on, transform: `scale(${1.08 - 0.08 * on})` }} />;
-  };
-  const caught = pop(f, 236, 11);
+  const head = pop(f, 4, 14);
+  const a = pop(f, 6, 15);
+  const b = pop(f, 12, 15);
+  const quote = "Patient declined a blood test.";
+  const blood = pop(f, 46, 12);
+  const link = ramp(f, 52, 66);
+  const badge = pop(f, 58, 11);
+  const sent = pop(f, 70, 12);
+  const row = (name: string, value: string) => (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", borderRadius: 10, background: soft, fontSize: 24 }}>
+      <span>{name} <span style={{ padding: "1px 8px", borderRadius: 6, fontWeight: 600, color: blood > 0.5 ? violet : ink, background: `rgba(124,58,237,${0.14 * blood})` }}>blood</span> test</span>
+      <span style={{ color: muted }}>{value}</span>
+    </div>
+  );
   return (
     <Backdrop>
-      <AbsoluteFill style={{ opacity: fadeOut(f, len) }}>
-        <div style={{ position: "absolute", width: 3200, height: 1800, transformOrigin: "0 0", transform: `translate(${960 - x * k}px, ${540 - y * k}px) scale(${k})` }}>
-          <Img src={staticFile("shots/review-conflict.png")} style={{ width: 3200, height: 1800, borderRadius: 24, boxShadow: "0 30px 120px rgba(29,26,23,0.18)" }} />
-          {ring(2480, 360, 700, 100, 118)}
-          {ring(740, 730, 1430, 42, 198)}
+      <AbsoluteFill style={{ opacity: fadeOut(f, len), fontFamily: ui, color: ink }}>
+        <div style={{ position: "absolute", top: 150, left: 0, right: 0, textAlign: "center", fontSize: 26, color: muted, opacity: head }}>Another patient's report · sexual health check</div>
+        <div style={{ ...card, position: "absolute", left: 200, top: 250, width: 640, height: 320, padding: "30px 32px", opacity: a, transform: `translateY(${(1 - a) * 30}px)`, boxShadow: link > 0 ? `0 0 0 ${3 * link}px ${violet}, ${card.boxShadow}` : card.boxShadow }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 22, fontWeight: 600, color: violet }}><Icon d={icon.note} size={22} color={violet} />Doctor's note</div>
+          <div style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.25, marginTop: 30 }}>“{typed(quote, f, 14, 2)}”</div>
         </div>
-        <div style={{ position: "absolute", left: 0, right: 0, top: 150, display: "flex", justifyContent: "center", opacity: caught, transform: `scale(${0.7 + 0.3 * caught})` }}>
-          <span style={{ ...tag, fontSize: 26, color: "white", background: violet, padding: "12px 22px", borderRadius: 10, display: "flex", gap: 12, alignItems: "center" }}><Icon d={icon.check} size={24} color="white" stroke={3} />Sent back to the doctor to fix</span>
+        <div style={{ ...card, position: "absolute", left: 1080, top: 250, width: 640, height: 320, padding: "30px 32px", opacity: b, transform: `translateY(${(1 - b) * 30}px)`, boxShadow: link > 0 ? `0 0 0 ${3 * link}px ${violet}, ${card.boxShadow}` : card.boxShadow }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 22, fontWeight: 600 }}><Icon d={icon.flask} size={22} color={ink} />Lab report</div>
+          <div style={{ display: "grid", gap: 12, marginTop: 26 }}>
+            {row("HIV", "Negative")}
+            {row("Syphilis", "Repeat")}
+          </div>
+        </div>
+        <svg width={1920} height={1080} style={{ position: "absolute" }}>
+          <path d="M 840 410 L 1080 410" stroke={violet} strokeWidth={4} strokeDasharray="10 10" style={{ clipPath: `inset(0 ${(1 - link) * 100}% 0 0)` }} />
+        </svg>
+        <div style={{ position: "absolute", left: 960 - 46, top: 410 - 46, width: 92, height: 92, borderRadius: 99, background: violet, display: "grid", placeItems: "center", opacity: badge, transform: `scale(${badge})`, boxShadow: "0 12px 30px rgba(124,58,237,0.35)" }}>
+          <Icon d={icon.alert} size={46} color="white" />
+        </div>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 650, display: "flex", justifyContent: "center", opacity: sent, transform: `scale(${0.8 + 0.2 * sent})` }}>
+          <span style={{ fontSize: 30, fontWeight: 600, color: "white", background: violet, padding: "14px 26px", borderRadius: 12, display: "flex", gap: 12, alignItems: "center" }}><Icon d={icon.alert} size={26} color="white" />These don't match. Sent back to the doctor to check.</span>
         </div>
       </AbsoluteFill>
       <Voice clip={vo.conflict} at={4} />
@@ -618,42 +561,57 @@ function Conflict({ len }: { len: number }) {
   );
 }
 
-// ---------- 7. The loop ----------
+// ---------- 7. Every edit teaches the AI, with personal details removed ----------
 
-function Loop({ len }: { len: number }) {
+function Learn({ len }: { len: number }) {
   const f = useCurrentFrame();
-  const cx = 960, cy = 580, r = 280;
-  const draw = ramp(f, 6, 90);
-  const nodes = [
-    { a: -90, d: icon.sparkles, t: "AI reads and drafts", at: 10 },
-    { a: 30, d: icon.userCheck, t: "Doctor decides", at: 78 },
-    { a: 150, d: icon.refresh, t: "Edits improve the next draft", at: 112 },
-  ];
-  const orbit = ((f * 2.2) % 360) * (Math.PI / 180) - Math.PI / 2;
-  const center = pop(f, 130, 12);
+  const Y = 450;
+  const edit = pop(f, 4, 15);
+  const wire = ramp(f, 22, 50);
+  const ai = pop(f, 44, 12);
+  const better = pop(f, 74, 13);
+  const shield = pop(f, 106, 12);
+  const hide = ramp(f, 116, 136);
+  const trip = ramp(f, 140, 178);
+  const glow = 0.5 + 0.5 * Math.sin(f / 5);
+  const redact = (text: string, w: number) => (
+    <span style={{ position: "relative", display: "inline-block" }}>
+      <span style={{ opacity: 1 - hide }}>{text}</span>
+      <span style={{ position: "absolute", left: 0, top: "18%", height: "64%", width: w * hide, borderRadius: 4, background: ink }} />
+    </span>
+  );
   return (
     <Backdrop>
-      <AbsoluteFill style={{ opacity: fadeOut(f, len) }}>
+      <AbsoluteFill style={{ opacity: fadeOut(f, len), fontFamily: ui, color: ink }}>
         <svg width={1920} height={1080} style={{ position: "absolute" }}>
-          <circle cx={cx} cy={cy} r={r} fill="none" stroke={line} strokeWidth={6} />
-          <circle cx={cx} cy={cy} r={r} fill="none" stroke={brand} strokeWidth={6} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - draw} transform={`rotate(-90 ${cx} ${cy})`} strokeLinecap="round" />
-          {draw >= 1 ? <circle cx={cx + r * Math.cos(orbit)} cy={cy + r * Math.sin(orbit)} r={13} fill={primary} /> : null}
+          <line x1={640} y1={Y} x2={1430} y2={Y} stroke={line} strokeWidth={4} strokeDasharray="10 12" />
+          <line x1={640} y1={Y} x2={640 + 790 * wire} y2={Y} stroke={brand} strokeWidth={4} />
         </svg>
-        {nodes.map((n) => {
-          const p = pop(f, n.at, 12);
-          const rad = (n.a * Math.PI) / 180;
-          return (
-            <div key={n.t} style={{ position: "absolute", left: cx + r * Math.cos(rad) - 160, top: cy + r * Math.sin(rad) - 50, width: 320, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, opacity: p, transform: `scale(${p})` }}>
-              <span style={{ width: 84, height: 84, borderRadius: 99, background: "white", boxShadow: `0 0 0 4px ${brand}, 0 14px 30px rgba(29,26,23,0.12)`, display: "grid", placeItems: "center" }}><Icon d={n.d} size={40} color={primary} stroke={2} /></span>
-              <span style={{ fontFamily: ui, fontWeight: 600, fontSize: 26, color: ink, background: "white", padding: "2px 10px", borderRadius: 8, textAlign: "center" }}>{n.t}</span>
-            </div>
-          );
-        })}
-        <div style={{ position: "absolute", left: cx - 260, top: cy - 70, width: 520, textAlign: "center", opacity: center, transform: `scale(${0.8 + 0.2 * center})` }}>
-          <div style={outlined(58)}>Human in the loop</div>
+        <div style={{ ...card, position: "absolute", left: 120, top: Y - 150, width: 520, padding: "24px 26px", opacity: edit, transform: `translateX(${(1 - edit) * -40}px)` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 20, fontWeight: 600, color: primary }}><Icon d={icon.userCheck} size={20} color={primary} />Doctor's edit</div>
+          <div style={{ fontSize: 22, color: muted, marginTop: 10 }}>{redact("Marcus Bell", 130)} · {redact("51", 26)} · blood test</div>
+          <div style={{ fontSize: 24, lineHeight: 1.45, marginTop: 12 }}>
+            <span style={{ textDecoration: "line-through", color: muted }}>review his medicines.</span>
+            <div style={{ fontWeight: 600 }}>see him in two weeks.</div>
+          </div>
+        </div>
+        <div style={{ position: "absolute", left: 960 - 60, top: Y - 60, width: 120, height: 120, borderRadius: 99, background: "white", boxShadow: `0 0 0 4px ${ink}, 0 14px 30px rgba(29,26,23,0.14)`, display: "grid", placeItems: "center", opacity: shield, transform: `scale(${shield})` }}>
+          <Icon d={icon.lock} size={50} color={ink} stroke={2} />
+        </div>
+        <div style={{ position: "absolute", left: 960 - 220, width: 440, top: Y + 82, textAlign: "center", fontSize: 26, fontWeight: 600, opacity: shield }}>Names and personal details removed</div>
+        {trip > 0 && trip < 1 ? (
+          <div style={{ position: "absolute", left: 640 + 790 * trip - 50, top: Y - 22, width: 100, height: 44, borderRadius: 10, background: trip < 0.4 ? primary : ink, color: "white", display: "grid", placeItems: "center", fontSize: 16, fontWeight: 600 }}>{trip < 0.4 ? "Edit" : "Edit ███"}</div>
+        ) : null}
+        <div style={{ position: "absolute", left: 1500 - 80, top: Y - 80, width: 160, height: 160, borderRadius: 99, background: "#FEF2F2", boxShadow: `0 0 0 4px ${brand}, 0 0 0 ${10 + glow * 10}px rgba(220,38,38,${0.08 + 0.08 * glow})`, display: "grid", placeItems: "center", opacity: ai, transform: `scale(${ai})` }}>
+          <Icon d={icon.sparkles} size={70} color={brand} stroke={1.8} />
+        </div>
+        <div style={{ position: "absolute", left: 1500 - 220, width: 440, top: Y - 150, textAlign: "center", fontSize: 26, fontWeight: 600, opacity: ai }}>AI learns from the edit</div>
+        <div style={{ ...card, position: "absolute", left: 1500 - 240, top: Y + 110, width: 480, padding: "18px 22px", opacity: better, transform: `translateY(${(1 - better) * 20}px)` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 18, fontWeight: 600, color: green }}><Icon d={icon.check} size={18} color={green} stroke={3} />Next draft, closer to the doctor's</div>
+          <div style={{ fontSize: 21, marginTop: 6, lineHeight: 1.4 }}>Repeat the test with a urine check and see the patient in two weeks.</div>
         </div>
       </AbsoluteFill>
-      <Voice clip={vo.loop} at={4} />
+      <Voice clip={vo.learn} at={4} />
     </Backdrop>
   );
 }
@@ -662,24 +620,25 @@ function Loop({ len }: { len: number }) {
 
 function Close() {
   const f = useCurrentFrame();
-  const title = pop(f, 30, 12);
+  const title = pop(f, 4, 12);
   return (
     <Backdrop>
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", textAlign: "center" }}>
         <div style={{ ...outlined(150), display: "flex", alignItems: "center", gap: 36, opacity: title, transform: `scale(${0.85 + 0.15 * title})` }}><Logo size={140} /><span><span style={{ color: brand }}>Red</span>Reports</span></div>
-        <div style={{ ...tag, fontSize: 28, marginTop: 22, opacity: ramp(f, 46, 56) }}>Humans in the loop</div>
+        <div style={{ ...tag, fontSize: 28, marginTop: 22, opacity: ramp(f, 18, 28) }}>Humans in the loop</div>
       </AbsoluteFill>
-      <div style={{ position: "absolute", bottom: 0, left: 0, height: 10, width: `${ramp(f, 4, 110) * 100}%`, background: brand }} />
-      <Sequence from={6} layout="none"><Audio src={staticFile(vo.close.file)} /></Sequence>
+      <div style={{ position: "absolute", bottom: 0, left: 0, height: 10, width: `${ramp(f, 4, 85) * 100}%`, background: brand }} />
+      <Sound clip={vo.close} at={4} />
     </Backdrop>
   );
 }
 
 // ---------- Timeline ----------
 
+// Exactly 60 seconds (1800 frames).
 const scenes = [
-  ["hook", 225, Hook], ["consult", 225, Consult], ["lab", 170, Lab], ["before", 360, Before],
-  ["review", 760, Review], ["conflict", 265, Conflict], ["loop", 175, Loop], ["close", 120, Close],
+  ["patient", 210, Patient], ["consult", 236, Consult], ["forgot", 280, Forgot], ["scan", 220, Scan],
+  ["decide", 420, Decide], ["conflict", 130, Conflict], ["learn", 215, Learn], ["close", 89, Close],
 ] as const;
 export const TOTAL = scenes.reduce((sum, [, len]) => sum + len, 0);
 
