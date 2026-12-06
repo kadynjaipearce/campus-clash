@@ -76,43 +76,32 @@ const outlined = (size: number): CSSProperties => ({
 // The site's .brand-tagline: Tomorrow, uppercase, tracked.
 const tag: CSSProperties = { fontFamily: label, fontWeight: 600, fontSize: 22, letterSpacing: "0.14em", textTransform: "uppercase", color: brand };
 
-function Chapter({ n, text, at = 0, until = 1e6 }: { n: string; text: string; at?: number; until?: number }) {
-  const f = useCurrentFrame();
-  const p = pop(f, at, 200) * (1 - ramp(f, until, until + 8));
-  return (
-    <div style={{ position: "absolute", left: 80, top: 64, display: "flex", alignItems: "center", gap: 14, opacity: p, transform: `translateX(${(1 - p) * -30}px)` }}>
-      <span style={{ ...tag, color: "white", background: primary, padding: "6px 12px", borderRadius: 6, letterSpacing: "0.08em" }}>{n}</span>
-      <span style={tag}>{text}</span>
-    </div>
-  );
-}
-
-// Captions from the voiceover's word timings: the phrase being spoken, with the current word in orange.
-function Captions({ clip, at, top = false }: { clip: Clip; at: number; top?: boolean }) {
+// Plain subtitles: the sentence being spoken, small, at the bottom.
+function Captions({ clip, at }: { clip: Clip; at: number }) {
   const f = useCurrentFrame();
   const t = (f - at) / FPS;
-  const chunks: (typeof clip.words[number])[][] = [[]];
+  const lines: (typeof clip.words[number])[][] = [[]];
   for (const w of clip.words) {
-    const cur = chunks[chunks.length - 1];
+    const cur = lines[lines.length - 1];
     cur.push(w);
-    if (/[.,]$/.test(w[0]) || cur.length >= 7) chunks.push([]);
+    if (/[.]$/.test(w[0]) || (cur.length >= 11 && /,$/.test(w[0]))) lines.push([]);
   }
-  const live = chunks.filter((c) => c.length).find((c, i, all) => t >= c[0][1] - 0.12 && t <= (all[i + 1]?.[0][1] ?? c[c.length - 1][2] + 0.4) - 0.12);
+  const live = lines.filter((l) => l.length).find((l, i, all) => t >= l[0][1] - 0.1 && t <= (all[i + 1]?.[0][1] ?? l[l.length - 1][2] + 0.5) - 0.1);
   if (!live) return null;
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, [top ? "top" : "bottom"]: top ? 40 : 56, display: "flex", justifyContent: "center", zIndex: 50 }}>
-      <div style={{ padding: "14px 26px", borderRadius: 14, background: "rgba(255,255,255,0.96)", boxShadow: "0 10px 40px rgba(29,26,23,0.14), 0 0 0 1px rgba(29,26,23,0.06)", fontFamily: ui, fontWeight: 600, fontSize: 40, letterSpacing: -0.5, display: "flex", gap: 12 }}>
-        {live.map(([w, s]) => <span key={`${w}${s}`} style={{ color: t >= s ? (t < s + 0.35 ? primary : ink) : "#BDBDBD" }}>{w}</span>)}
+    <div style={{ position: "absolute", left: 0, right: 0, bottom: 44, display: "flex", justifyContent: "center", zIndex: 50 }}>
+      <div style={{ maxWidth: 1300, padding: "8px 18px", borderRadius: 8, background: "rgba(29,26,23,0.78)", color: "white", fontFamily: ui, fontWeight: 500, fontSize: 28, lineHeight: 1.35, textAlign: "center" }}>
+        {live.map((w) => w[0]).join(" ")}
       </div>
     </div>
   );
 }
 
-function Voice({ clip, at, top }: { clip: Clip; at: number; top?: boolean }) {
+function Voice({ clip, at }: { clip: Clip; at: number }) {
   return (
     <>
       <Sequence from={at} layout="none"><Audio src={staticFile(clip.file)} /></Sequence>
-      <Captions clip={clip} at={at} top={top} />
+      <Captions clip={clip} at={at} />
     </>
   );
 }
@@ -158,14 +147,13 @@ const ROW = { egfr: 522, ldl: 688, tsh: 829, vitd: 947 };
 function Hook({ len }: { len: number }) {
   const f = useCurrentFrame();
   const spread = ramp(f, 22, 52);
-  const lift = pop(f, 62, 13);
+  const lift = pop(f, 176, 13);
   const thumbW = 150;
   return (
     <Backdrop>
       <AbsoluteFill style={{ opacity: fadeOut(f, len) }}>
-        <div style={{ position: "absolute", top: 120, left: 0, right: 0, textAlign: "center", ...outlined(132), opacity: ramp(f, 60, 68), transform: `scale(${0.9 + 0.1 * pop(f, 60, 12)})` }}>
-          Page 6<span style={{ opacity: ramp(f, 104, 112) }}> of 10</span>
-        </div>
+        <div style={{ position: "absolute", top: 120, left: 0, right: 0, textAlign: "center", ...outlined(132), opacity: ramp(f, 60, 68) * (1 - ramp(f, 168, 174)), transform: `scale(${0.9 + 0.1 * pop(f, 60, 12)})` }}>10 pages</div>
+        <div style={{ position: "absolute", top: 120, left: 0, right: 0, textAlign: "center", ...outlined(132), opacity: ramp(f, 174, 180), transform: `scale(${0.9 + 0.1 * pop(f, 174, 12)})` }}>1 result</div>
         {Array.from({ length: 10 }, (_, i) => {
           const drop = pop(f, i * 2, 16);
           const x = interpolate(spread, [0, 1], [960 - thumbW / 2 + (i - 4.5) * 6, 960 - (10 * thumbW + 9 * 22) / 2 + i * (thumbW + 22)]);
@@ -192,14 +180,14 @@ function Hook({ len }: { len: number }) {
 // ---------- 2. Consult: an AI scribe drafts the notes ----------
 
 const said = [
-  { who: "GP", text: "How have you been since the ramipril went up?", at: 10 },
+  { who: "Doctor", text: "How have you been on the new blood pressure tablets?", at: 10 },
   { who: "Marcus", text: "Fine. Dad had a heart attack at sixty, so I worry.", at: 42 },
-  { who: "GP", text: "Let's do your annual bloods. Kidneys and cholesterol.", at: 76 },
+  { who: "Doctor", text: "Let's check your bloods. Kidneys and cholesterol.", at: 76 },
 ] as const;
 const drafted = [
-  { k: "Medication", v: "Ramipril, an ACE inhibitor", at: 62 },
+  { k: "Medicine", v: "Blood pressure tablets", at: 62 },
   { k: "Family history", v: "Father, heart attack at 60", at: 92 },
-  { k: "Plan", v: "Bloods: eGFR, LDL, TSH, vitamin D", at: 122 },
+  { k: "Plan", v: "Blood tests: kidneys, cholesterol, thyroid", at: 122 },
 ] as const;
 
 function Consult({ len }: { len: number }) {
@@ -208,12 +196,11 @@ function Consult({ len }: { len: number }) {
   const listening = 0.5 + 0.5 * Math.sin(f / 6);
   return (
     <Backdrop>
-      <Chapter n="01" text="The consult" />
       <div style={{ ...card, position: "absolute", left: 150, top: 150, width: 1620, height: 800, overflow: "hidden", opacity: enter * fadeOut(f, len), transform: `translateY(${(1 - enter) * 50}px)` }}>
         <div style={{ height: 70, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 30px", borderBottom: `1px solid ${line}` }}>
           <span style={{ fontSize: 22 }}><b>Consult</b> <span style={{ color: muted }}>· Marcus Bell, 51 · Annual review</span></span>
           <span style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 18px", borderRadius: 99, background: "#FDF1E6", color: primary, fontSize: 18, fontWeight: 600, boxShadow: `0 0 0 ${2 + listening * 5}px rgba(232,115,4,${0.12 + 0.1 * listening})` }}>
-            <Icon d={icon.mic} size={19} color={primary} />AI scribe listening
+            <Icon d={icon.mic} size={19} color={primary} />AI note-taker listening
           </span>
         </div>
         <div style={{ display: "flex", height: 730 }}>
@@ -222,7 +209,7 @@ function Consult({ len }: { len: number }) {
             <div style={{ display: "grid", gap: 24, marginTop: 22 }}>
               {said.map((l) => f >= l.at ? (
                 <div key={l.at} style={{ display: "flex", gap: 16, fontSize: 27, lineHeight: 1.35 }}>
-                  <span style={{ width: 104, flexShrink: 0, color: l.who === "GP" ? primary : muted, fontWeight: 600 }}>{l.who}</span>
+                  <span style={{ width: 104, flexShrink: 0, color: l.who === "Doctor" ? primary : muted, fontWeight: 600 }}>{l.who}</span>
                   <span>{typed(l.text, f, l.at, 2.2)}</span>
                 </div>
               ) : null)}
@@ -237,7 +224,7 @@ function Consult({ len }: { len: number }) {
           </div>
           <div style={{ width: 600, background: "#FAFAFA", borderLeft: `1px solid ${line}`, padding: "30px 30px", display: "grid", alignContent: "start", gap: 18 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, ...tag, fontSize: 16 }}>
-              <Icon d={icon.sparkles} size={18} color={brand} />Notes drafted for the GP
+              <Icon d={icon.sparkles} size={18} color={brand} />Notes drafted for the doctor
             </div>
             {drafted.map((d) => {
               const p = pop(f, d.at, 15);
@@ -275,7 +262,6 @@ function Lab({ len }: { len: number }) {
   const [dx, dy] = at(travel);
   return (
     <Backdrop>
-      <Chapter n="02" text="The lab" />
       <AbsoluteFill style={{ opacity: fadeOut(f, len) }}>
         <svg width={1920} height={1080} style={{ position: "absolute" }}>
           <path d={`M${P0[0]} ${P0[1]} Q${C[0]} ${C[1]} ${P2[0]} ${P2[1]}`} fill="none" stroke={line} strokeWidth={4} strokeDasharray="10 12" />
@@ -333,10 +319,10 @@ function Lab({ len }: { len: number }) {
 // ---------- 4. Today: the GP hunts ----------
 
 const pains = [
-  { d: icon.search, t: "Hunting for what matters", at: 66 },
-  { d: icon.clock, t: "Squeezed between patients", at: 118 },
-  { d: icon.files, t: "Ten pages, scroll by scroll", at: 160 },
-  { d: icon.unlink, t: "No link to why it was ordered", at: 216 },
+  { d: icon.files, t: "Every page, scroll by scroll", at: 50 },
+  { d: icon.clock, t: "Squeezed between appointments", at: 100 },
+  { d: icon.search, t: "Looking for anything unusual", at: 152 },
+  { d: icon.unlink, t: "No reminder why it was ordered", at: 200 },
 ] as const;
 
 function Before({ len }: { len: number }) {
@@ -352,7 +338,6 @@ function Before({ len }: { len: number }) {
   const found = pop(f, 258, 12);
   return (
     <Backdrop>
-      <Chapter n="03" text="Today" />
       <div style={{ position: "absolute", left: 90, top: 150, width: 1000, height: 830, borderRadius: 12, overflow: "hidden", background: "#D9D9D9", boxShadow: "0 30px 80px rgba(29,26,23,0.15)", opacity: enter * fadeOut(f, len), transform: `translateY(${(1 - enter) * 40}px)` }}>
         <div style={{ height: 50, background: "#F2F2F2", borderBottom: "1px solid #CFCFCF", display: "flex", alignItems: "center", gap: 10, padding: "0 18px", fontFamily: ui, fontSize: 17, color: "#555" }}>
           {["#FF5F57", "#FEBC2E", "#28C840"].map((c) => <span key={c} style={{ width: 13, height: 13, borderRadius: 99, background: c }} />)}
@@ -368,8 +353,8 @@ function Before({ len }: { len: number }) {
             ))}
           </div>
         </div>
-        <div style={{ position: "absolute", left: 450, top: 270, opacity: found, transform: `scale(${found})` }}>
-          <span style={{ ...tag, fontSize: 18, color: "white", background: red, padding: "8px 14px", borderRadius: 8 }}>Found it. Page 6.</span>
+        <div style={{ position: "absolute", left: 300, top: 262, opacity: found, transform: `scale(${found})` }}>
+          <span style={{ fontFamily: ui, fontWeight: 600, fontSize: 22, color: "white", background: red, padding: "8px 14px", borderRadius: 8, whiteSpace: "nowrap" }}>Kidneys working less well than last year</span>
         </div>
       </div>
       <div style={{ position: "absolute", left: 1150, top: 200, width: 680, display: "grid", gap: 22 }}>
@@ -401,13 +386,13 @@ const DOC_TOP = 96;
 const DOC_X = (DOC_R - SIDE - PAGE_W) / 2;
 const box = (y: number) => ({ x: 38 * P, y: y * P, w: 868 * P, h: 20 * P });
 
-type Item = { id: keyof typeof ROW; n: number; name: string; result: string; flag?: string; reason: string; state: "flag" | "normal"; text?: string; textStart?: number; perFrame?: number; decided: number };
+type Item = { id: keyof typeof ROW; n: number; name: string; plain: string; result: string; flag?: string; reason: string; state: "flag" | "normal"; text?: string; textStart?: number; perFrame?: number; decided: number };
 // The eGFR draft is what the model wrote for this report in tests/ai.
 const items: readonly Item[] = [
-  { id: "egfr", n: 1, name: "eGFR", result: "54 mL/min/1.73m2", flag: "Low", reason: "The lab flagged it Low: 54 against a range above 60.", state: "flag", text: "eGFR 54, down from 68 a year ago, on ramipril. Repeat eGFR with urine ACR to confirm, and review BP and medications.", textStart: 242, perFrame: 3.6, decided: 362 },
-  { id: "ldl", n: 2, name: "LDL cholesterol", result: "4.9 mmol/L", flag: "High", reason: "The lab flagged it High: 4.9 against a target below 3.5.", state: "flag", text: "Family history of early heart disease. Discuss starting a statin.", textStart: 402, perFrame: 1.8, decided: 472 },
-  { id: "tsh", n: 3, name: "TSH", result: "1.8 mIU/L", reason: "Inside the lab range of 0.4 to 4.0, no flag.", state: "normal", decided: 500 },
-  { id: "vitd", n: 4, name: "Vitamin D", result: "62 nmol/L", reason: "Inside the lab range of 50 to 150, no flag.", state: "normal", decided: 527 },
+  { id: "egfr", n: 1, name: "eGFR", plain: "Kidney function: lower than last year", result: "54 mL/min/1.73m2", flag: "Low", reason: "The lab flagged it Low: 54 against a range above 60.", state: "flag", text: "eGFR 54, down from 68 a year ago, on ramipril. Repeat eGFR with urine ACR to confirm, and review BP and medications.", textStart: 242, perFrame: 3.6, decided: 362 },
+  { id: "ldl", n: 2, name: "LDL cholesterol", plain: "Cholesterol: above target", result: "4.9 mmol/L", flag: "High", reason: "The lab flagged it High: 4.9 against a target below 3.5.", state: "flag", text: "Family history of early heart disease. Discuss starting a statin.", textStart: 402, perFrame: 1.8, decided: 472 },
+  { id: "tsh", n: 3, name: "TSH", plain: "Thyroid: normal", result: "1.8 mIU/L", reason: "Inside the lab range of 0.4 to 4.0, no flag.", state: "normal", decided: 500 },
+  { id: "vitd", n: 4, name: "Vitamin D", plain: "Vitamin D: normal", result: "62 nmol/L", reason: "Inside the lab range of 50 to 150, no flag.", state: "normal", decided: 527 },
 ];
 const SIGNED = 572;
 const colorOf = (it: Item) => (it.state === "flag" ? red : green);
@@ -435,6 +420,12 @@ function Marks({ f }: { f: number }) {
           </div>
         );
       })}
+      {!signed && f >= 190 ? (
+        <div style={{ position: "absolute", left: box(ROW[active.id]).x + 300, top: box(ROW[active.id]).y - 30, padding: "4px 10px", borderRadius: 6, background: ink, color: "white", fontFamily: ui, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", zIndex: 3 }}>{active.plain}</div>
+      ) : null}
+      {f >= 364 && f < 400 ? (
+        <div style={{ position: "absolute", left: box(ROW.egfr).x + box(ROW.egfr).w - 236, top: box(ROW.egfr).y - 30, padding: "4px 10px", borderRadius: 6, background: red, color: "white", fontFamily: ui, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", zIndex: 3, opacity: pop(f, 364, 14) }}>Doctor's note saved on this line</div>
+      ) : null}
       {items.map((it) => {
         const text = noteAt(it, f);
         if (!text) return null;
@@ -552,7 +543,7 @@ function Sidebar({ f }: { f: number }) {
 const path = [[185, 1560, 980], [232, 1400, 592], [300, 1400, 596], [350, 1265, 689], [372, 1265, 692], [392, 1380, 610], [460, 1265, 689], [490, 1400, 689], [520, 1400, 689], [560, 1400, 901], [600, 1560, 980]] as const;
 const clicks = [238, 357, 397, 468, 496, 523, 568];
 // Local frame to the screen's own timeline, so each action lands on the line of voiceover that names it.
-const warp = [[0, 90], [130, 205], [135, 210], [290, 232], [300, 234], [380, 280], [415, 355], [430, 362], [505, 440], [575, 540], [650, 568], [690, 615]] as const;
+const warp = [[0, 90], [140, 205], [150, 210], [200, 230], [212, 238], [230, 242], [340, 300], [365, 357], [372, 362], [450, 380], [505, 397], [590, 545], [700, 566], [715, 572], [760, 615]] as const;
 
 function Review({ len }: { len: number }) {
   const local = useCurrentFrame();
@@ -589,10 +580,9 @@ function Review({ len }: { len: number }) {
         </div>
         <Pointer f={f} keys={path} clicks={clicks} />
       </div>
-      <Chapter n="04" text="With RedReports" at={4} until={40} />
       <Voice clip={vo.opens} at={10} />
-      <Voice clip={vo.egfr} at={135} />
-      <Voice clip={vo.signoff} at={575} />
+      <Voice clip={vo.egfr} at={150} />
+      <Voice clip={vo.signoff} at={590} />
     </Backdrop>
   );
 }
@@ -602,7 +592,7 @@ function Review({ len }: { len: number }) {
 function Conflict({ len }: { len: number }) {
   const f = useCurrentFrame();
   const FIT = 1760 / 3200;
-  const cam = [[0, 1, 1600, 900], [14, 1, 1600, 900], [44, 2.1, 2820, 430], [56, 2.1, 2820, 430], [86, 1.9, 1460, 755], [100, 1.9, 1460, 755], [136, 1.08, 1700, 640]] as const;
+  const cam = [[0, 1, 1600, 900], [86, 1, 1600, 900], [116, 2.1, 2820, 430], [168, 2.1, 2820, 430], [196, 1.9, 1460, 755], [222, 1.9, 1460, 755], [250, 1.08, 1700, 640]] as const;
   const z = track(f, cam.map(([k, v]) => [k, v]));
   const x = track(f, cam.map(([k, , v]) => [k, v]));
   const y = track(f, cam.map(([k, , , v]) => [k, v]));
@@ -611,20 +601,19 @@ function Conflict({ len }: { len: number }) {
     const on = pop(f, at, 12);
     return <div style={{ position: "absolute", left: bx - 14, top: by - 14, width: bw + 28, height: bh + 28, borderRadius: 18, border: `${7 / z}px solid ${violet}`, opacity: on, transform: `scale(${1.08 - 0.08 * on})` }} />;
   };
-  const caught = pop(f, 104, 11);
+  const caught = pop(f, 236, 11);
   return (
     <Backdrop>
       <AbsoluteFill style={{ opacity: fadeOut(f, len) }}>
         <div style={{ position: "absolute", width: 3200, height: 1800, transformOrigin: "0 0", transform: `translate(${960 - x * k}px, ${540 - y * k}px) scale(${k})` }}>
           <Img src={staticFile("shots/review-conflict.png")} style={{ width: 3200, height: 1800, borderRadius: 24, boxShadow: "0 30px 120px rgba(29,26,23,0.18)" }} />
-          {ring(2480, 360, 700, 100, 22)}
-          {ring(740, 730, 1430, 42, 64)}
+          {ring(2480, 360, 700, 100, 118)}
+          {ring(740, 730, 1430, 42, 198)}
         </div>
         <div style={{ position: "absolute", left: 0, right: 0, top: 150, display: "flex", justifyContent: "center", opacity: caught, transform: `scale(${0.7 + 0.3 * caught})` }}>
-          <span style={{ ...tag, fontSize: 26, color: "white", background: violet, padding: "12px 22px", borderRadius: 10, display: "flex", gap: 12, alignItems: "center" }}><Icon d={icon.check} size={24} color="white" stroke={3} />Caught before sign-off</span>
+          <span style={{ ...tag, fontSize: 26, color: "white", background: violet, padding: "12px 22px", borderRadius: 10, display: "flex", gap: 12, alignItems: "center" }}><Icon d={icon.check} size={24} color="white" stroke={3} />Sent back to the doctor to fix</span>
         </div>
       </AbsoluteFill>
-      <Chapter n="05" text="Note check" until={14} />
       <Voice clip={vo.conflict} at={4} />
     </Backdrop>
   );
@@ -637,15 +626,14 @@ function Loop({ len }: { len: number }) {
   const cx = 960, cy = 580, r = 280;
   const draw = ramp(f, 6, 90);
   const nodes = [
-    { a: -90, d: icon.sparkles, t: "AI drafts", at: 8 },
-    { a: 30, d: icon.userCheck, t: "GP decides", at: 34 },
-    { a: 150, d: icon.refresh, t: "Edits teach the next draft", at: 60 },
+    { a: -90, d: icon.sparkles, t: "AI reads and drafts", at: 10 },
+    { a: 30, d: icon.userCheck, t: "Doctor decides", at: 78 },
+    { a: 150, d: icon.refresh, t: "Edits improve the next draft", at: 112 },
   ];
   const orbit = ((f * 2.2) % 360) * (Math.PI / 180) - Math.PI / 2;
-  const center = pop(f, 96, 12);
+  const center = pop(f, 130, 12);
   return (
     <Backdrop>
-      <Chapter n="06" text="The loop" />
       <AbsoluteFill style={{ opacity: fadeOut(f, len) }}>
         <svg width={1920} height={1080} style={{ position: "absolute" }}>
           <circle cx={cx} cy={cy} r={r} fill="none" stroke={line} strokeWidth={6} />
@@ -664,7 +652,6 @@ function Loop({ len }: { len: number }) {
         })}
         <div style={{ position: "absolute", left: cx - 260, top: cy - 70, width: 520, textAlign: "center", opacity: center, transform: `scale(${0.8 + 0.2 * center})` }}>
           <div style={outlined(58)}>Human in the loop</div>
-          <div style={{ ...tag, fontSize: 16, color: muted, marginTop: 14 }}>Used · edited · overridden, on every decision</div>
         </div>
       </AbsoluteFill>
       <Voice clip={vo.loop} at={4} />
@@ -676,18 +663,14 @@ function Loop({ len }: { len: number }) {
 
 function Close() {
   const f = useCurrentFrame();
-  const title = pop(f, 6, 12);
+  const title = pop(f, 30, 12);
   return (
     <Backdrop>
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", textAlign: "center" }}>
         <div style={{ ...outlined(170), opacity: title, transform: `scale(${0.85 + 0.15 * title})` }}>RedReports</div>
-        <div style={{ ...tag, fontSize: 28, marginTop: 22, opacity: ramp(f, 22, 32) }}>Humans in the loop</div>
-        <div style={{ fontFamily: ui, fontWeight: 600, fontSize: 52, color: ink, marginTop: 44, display: "flex", gap: 18 }}>
-          <span style={{ opacity: ramp(f, 50, 58) }}>Every result seen.</span>
-          <span style={{ opacity: ramp(f, 104, 112), color: primary }}>Every call yours.</span>
-        </div>
+        <div style={{ ...tag, fontSize: 28, marginTop: 22, opacity: ramp(f, 46, 56) }}>Humans in the loop</div>
       </AbsoluteFill>
-      <div style={{ position: "absolute", bottom: 0, left: 0, height: 10, width: `${ramp(f, 4, 150) * 100}%`, background: brand }} />
+      <div style={{ position: "absolute", bottom: 0, left: 0, height: 10, width: `${ramp(f, 4, 110) * 100}%`, background: brand }} />
       <Sequence from={6} layout="none"><Audio src={staticFile(vo.close.file)} /></Sequence>
     </Backdrop>
   );
@@ -696,8 +679,8 @@ function Close() {
 // ---------- Timeline ----------
 
 const scenes = [
-  ["hook", 165, Hook], ["consult", 225, Consult], ["lab", 165, Lab], ["before", 330, Before],
-  ["review", 690, Review], ["conflict", 175, Conflict], ["loop", 190, Loop], ["close", 180, Close],
+  ["hook", 225, Hook], ["consult", 225, Consult], ["lab", 170, Lab], ["before", 360, Before],
+  ["review", 760, Review], ["conflict", 265, Conflict], ["loop", 175, Loop], ["close", 120, Close],
 ] as const;
 export const TOTAL = scenes.reduce((sum, [, len]) => sum + len, 0);
 
