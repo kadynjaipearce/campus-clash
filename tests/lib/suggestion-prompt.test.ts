@@ -13,7 +13,12 @@ describe("suggestionPrompt", () => {
     expect(prompt).toContain('Result "eGFR": 54 mL/min/1.73m2, lab flag Low.');
     expect(prompt).toContain("Patient: Male, 51.");
     expect(prompt).toContain("Previous visit, 28 Nov 2025: Blood pressure controlled on ramipril. eGFR 68");
-    expect(prompt).not.toContain("The GP's note");
+    expect(prompt).toContain("The GP's note from the consult: Annual review.");
+  });
+
+  it("leaves the note out when the report has no consult note", () => {
+    const wound = report("wound");
+    expect(suggestionPrompt(wound, wound.findings[0]!)).not.toContain("The GP's note");
   });
 
   it("frames a note check as the note against the report, with the consult note", () => {

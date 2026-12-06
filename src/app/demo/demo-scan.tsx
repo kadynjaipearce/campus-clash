@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Play, UserRound } from "lucide-react";
 import { linesThatMatter, readRows, type LabRow } from "@/lib/lab-rows";
 import { patientFor } from "../patient-fixtures";
+import { noteChecks } from "../note-checks";
 import { reports } from "../report-fixtures";
 import { setReview } from "../review-store";
 
@@ -26,8 +27,43 @@ const plainContext = {
 const plainTests: Partial<Record<string, { name: string; means: string }>> = {
   "eGFR (CKD-EPI 2021)": { name: "Kidney function", means: "How well his kidneys clean his blood. Lower is worse, and his blood pressure tablet can affect the kidneys." },
   "LDL cholesterol (calculated)": { name: "Bad cholesterol", means: "The kind that clogs arteries. With his dad's heart attack, high cholesterol matters more for him." },
+  "Albumin to creatinine ratio": { name: "Kidney leak test", means: "Checks for protein leaking into his urine. Normal, so the kidney drop is not causing damage yet." },
+  "25-hydroxy vitamin D": { name: "Vitamin D", means: "Enough vitamin D for healthy bones and muscles." },
+  "Thyroid stimulating hormone": { name: "Thyroid", means: "Normal, so his thyroid is not behind the other results." },
+  "Glycated haemoglobin": { name: "Diabetes in his notes", means: "A wrong diabetes label changes how his heart risk is worked out, so the note needs checking." },
 };
 const trend = (now: string, before: string) => (Number(now) < Number(before) ? "Down" : "Up");
+
+type Tone = "flag" | "normal" | "note";
+const tones: Record<Tone, { color: string; label: string; count: string }> = {
+  flag: { color: "var(--mark-flag)", label: "flagged", count: "Lab flags" },
+  normal: { color: "var(--mark-normal)", label: "normal", count: "Normal" },
+  note: { color: "var(--mark-note)", label: "note conflict", count: "Note conflicts" },
+};
+type Found = { id: string; page: number; tone: Tone; title: string; status: string; detail: string; means?: string; source: string };
+// "< 2.5" reads as "under 2.5", "50 - 150" as "between 50 and 150".
+const within = (reference: string) => reference.startsWith("<") ? `under ${reference.slice(1).trim()}` : reference.startsWith(">") ? `over ${reference.slice(1).trim()}` : `between ${reference.replace(" - ", " and ")}`;
+const sourceOf = (r: LabRow) => `On the report: ${r.label}, ${r.result} ${r.units}, range ${r.reference}, page ${r.page}`;
+
+// Everything the scan reports, in page order. Values come from the PDF; only the plain-English wording is written by hand.
+function findingsFrom(rows: readonly LabRow[]): Found[] {
+  const flags = linesThatMatter(rows).map((l): Found => ({
+    id: l.label, page: l.page, tone: "flag", title: plainTests[l.label]?.name ?? l.label, status: l.flag ?? "",
+    detail: l.before ? `${trend(l.result, l.before.result)} from ${l.before.result} to ${l.result} since ${l.before.date}.` : `${l.result} ${l.units}.`,
+    means: plainTests[l.label]?.means, source: sourceOf(l),
+  }));
+  const normals = report.findings.filter((f) => !f.flag).flatMap((f): Found[] => {
+    const r = rows.find((x) => x.label === f.anchor && !x.flag);
+    return r ? [{ id: r.label, page: r.page, tone: "normal", title: plainTests[r.label]?.name ?? f.name, status: "Normal", detail: `${r.result}, inside the healthy range (${within(r.reference)}).`, means: plainTests[r.label]?.means, source: sourceOf(r) }] : [];
+  });
+  const notes = (noteChecks[report.id] ?? []).flatMap((n): Found[] => {
+    const r = rows.find((x) => x.label === n.anchor);
+    const past = rows.filter((x) => x.label.startsWith("HbA1c, ")).map((x) => x.result);
+    return r ? [{ id: n.id, page: r.page, tone: "note", title: plainTests[r.label]?.name ?? n.name, status: "Note conflict", detail: `The notes say "${n.claim}" His blood sugar test is ${r.result}, inside the healthy range (${within(r.reference)})${past.length ? `, and was ${past.join(", ")} in earlier years` : ""}.`, means: plainTests[r.label]?.means, source: sourceOf(r) }] : [];
+  });
+  const rank: Record<Tone, number> = { note: 0, flag: 1, normal: 2 };
+  return [...flags, ...normals, ...notes].toSorted((a, b) => a.page - b.page || rank[a.tone] - rank[b.tone]);
+}
 const THUMB_W = 104;
 
 export function DemoScan() {
@@ -99,9 +135,20 @@ export function DemoScan() {
   const total = doc?.numPages ?? 10;
   const done = Boolean(doc) && scanned >= total;
   const read = rows.filter((r) => r.page <= scanned);
-  const lines = linesThatMatter(rows);
-  const flaggedPages = new Set(lines.map((l) => l.page));
-  const flaggedSoFar = lines.filter((l) => l.page <= scanned).length;
+  const found = findingsFrom(rows);
+  const shown = found.filter((x) => x.page <= scanned);
+  // A page takes the colour of its most pressing finding: a lab flag, then a note conflict, then normal.
+  const toneOfPage = (n: number) => (["flag", "note", "normal"] as const).find((t) => shown.some((x) => x.page === n && x.tone === t));
+  const flagged = linesThatMatter(rows);
+  const egfr = flagged.find((x) => x.label.startsWith("eGFR"));
+  const ldl = flagged.find((x) => x.label.startsWith("LDL"));
+  const knows = [
+    egfr?.before ? `Kidney function dropped from ${egfr.before.result} to ${egfr.result} in a year, and his blood pressure tablet may be the cause.` : "",
+    "His urine shows no kidney damage yet.",
+    ldl?.before ? `Bad cholesterol rose from ${ldl.before.result} to ${ldl.result}, and with his dad's heart attack his heart risk needs working out.` : "",
+    "His notes say he has diabetes, but his blood sugar has been normal for years, so the note needs correcting.",
+    "Thyroid and vitamin D are normal, and nothing else on the 10 pages was flagged.",
+  ].filter(Boolean);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
@@ -124,11 +171,19 @@ export function DemoScan() {
           {playing ? (
             <>
               <p aria-live="polite" className="text-sm font-medium">{done ? "Read every page." : `Reading page ${scanned + 1} of ${total}…`}</p>
-              <dl className="grid grid-cols-3 gap-3 text-center">
-                {[["Pages read", `${Math.min(scanned, total)}/${total}`], ["Values read", String(read.length)], ["Flagged", String(flaggedSoFar)]].map(([k, v]) => (
+              <dl className="grid grid-cols-2 gap-3 text-center">
+                {[["Pages read", `${Math.min(scanned, total)}/${total}`], ["Values read", String(read.length)]].map(([k, v]) => (
                   <div key={k} className="rounded-lg bg-muted/60 px-2 py-3">
                     <dt className="text-xs text-muted-foreground">{k}</dt>
                     <dd className="text-xl font-semibold tabular-nums">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <dl className="grid grid-cols-3 gap-2 text-center">
+                {(Object.keys(tones) as Tone[]).map((t) => (
+                  <div key={t} className="rounded-lg border px-1 py-2">
+                    <dt className="text-xs font-medium" style={{ color: tones[t].color }}>{tones[t].count}</dt>
+                    <dd className="text-lg font-semibold tabular-nums">{shown.filter((x) => x.tone === t).length}</dd>
                   </div>
                 ))}
               </dl>
@@ -141,22 +196,9 @@ export function DemoScan() {
 
           {done ? (
             <div className="grid gap-3">
-              <h3 className="text-sm font-semibold">Lines that matter</h3>
-              <ul aria-label="Lines that matter" className="grid gap-2">
-                {lines.map((l) => {
-                  const plain = plainTests[l.label];
-                  return (
-                    <li key={l.label} className="grid gap-1 rounded-lg border px-3 py-2 text-sm">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold">{plain?.name ?? l.label}</span>
-                        <span className="font-medium text-[var(--brand)]">{l.flag}</span>
-                      </div>
-                      <p>{l.before ? `${trend(l.result, l.before.result)} from ${l.before.result} to ${l.result} since ${l.before.date}.` : `${l.result} ${l.units}.`}</p>
-                      {plain ? <p className="text-muted-foreground">{plain.means}</p> : null}
-                      <p className="text-xs text-muted-foreground">On the report: {l.label}, {l.result} {l.units}, range {l.reference}, page {l.page}</p>
-                    </li>
-                  );
-                })}
+              <h3 className="text-sm font-semibold">What the doctor now knows</h3>
+              <ul aria-label="What the doctor now knows" className="grid list-disc gap-1.5 pl-5 text-sm">
+                {knows.map((k) => <li key={k}>{k}</li>)}
               </ul>
               <Link href={`/review?report=${report.id}`} className={buttonVariants({ className: "h-11" })}>Open the review</Link>
             </div>
@@ -171,18 +213,34 @@ export function DemoScan() {
             const n = i + 1;
             const active = playing && Boolean(doc) && n === scanned + 1;
             const finished = playing && n <= scanned;
-            const hit = finished && flaggedPages.has(n);
+            const tone = finished ? toneOfPage(n) : undefined;
             return (
               <li key={n} className="grid gap-1 text-xs text-muted-foreground">
-                <div className={`relative overflow-hidden rounded-md border bg-white ${hit ? "ring-2 ring-[var(--brand)]" : ""}`}>
-                  {doc ? <canvas ref={(el) => { canvases.current[i] = el; }} className={`block w-full transition-opacity ${finished && !hit ? "opacity-40" : ""}`} /> : <Skeleton className="aspect-[1/1.414] w-full rounded-none" />}
+                <div className="relative overflow-hidden rounded-md border bg-white" style={tone ? { boxShadow: `0 0 0 2px ${tones[tone].color}` } : undefined}>
+                  {doc ? <canvas ref={(el) => { canvases.current[i] = el; }} className={`block w-full transition-opacity ${finished && !tone ? "opacity-40" : ""}`} /> : <Skeleton className="aspect-[1/1.414] w-full rounded-none" />}
                   {active ? <div aria-hidden className="scan-sweep absolute inset-0 border-b-2 border-[var(--brand)] bg-gradient-to-b from-transparent to-[color-mix(in_oklab,var(--brand)_18%,transparent)]" style={{ animationDuration: `${PAGE_MS}ms` }} /> : null}
                 </div>
-                <span>Page {n}{hit ? <span className="font-medium text-[var(--brand)]"> · flagged</span> : null}</span>
+                <span>Page {n}{tone ? <span className="font-medium" style={{ color: tones[tone].color }}> · {tones[tone].label}</span> : null}</span>
               </li>
             );
           })}
         </ol>
+
+        {playing ? (
+          <ul aria-label="Found in the report" className="mt-5 grid gap-3 sm:grid-cols-2">
+            {shown.map((x) => (
+              <li key={x.id} className="demo-pop grid content-start gap-1 rounded-xl border bg-card px-4 py-3 text-sm">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-semibold">{x.title}</span>
+                  <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium" style={{ color: tones[x.tone].color, background: `color-mix(in oklab, ${tones[x.tone].color} 10%, transparent)` }}>{x.status}</span>
+                </div>
+                <p>{x.detail}</p>
+                {x.means ? <p className="text-muted-foreground">{x.means}</p> : null}
+                <p className="text-xs text-muted-foreground">{x.source}</p>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </section>
     </div>
   );

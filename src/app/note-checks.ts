@@ -7,6 +7,7 @@ export type Item = Finding & { kind?: "note"; claim?: string };
 export const clinicalNotes: Partial<Record<string, string>> = {
   sti: "New partner, no symptoms. Urine sample only. Patient declined bloods. Expect a negative screen.",
   blood: "Tired for three months. Iron deficiency improving on oral iron. Recheck ferritin and HbA1c.",
+  annual: "Annual review. Blood pressure controlled on ramipril. Father had a heart attack at 61. Type 2 diabetes, diet controlled. Check kidneys and cholesterol.",
   skin: "Changing pigmented lesion. Punch biopsy taken from the right forearm. Likely benign naevus.",
 };
 
@@ -17,6 +18,14 @@ export const noteChecks: Partial<Record<string, readonly Item[]>> = {
       result: "The lab received urine and serum",
       reason: "Your note says bloods were declined, but the specimen list shows serum, and the report includes HIV, syphilis and hepatitis B blood tests. Either the note is wrong or the sample belongs to someone else.",
       suggestion: "Bloods were taken after the consultation. Correct the note to record that serum was collected.",
+    },
+  ],
+  annual: [
+    {
+      id: "note-diabetes", kind: "note", name: "Diabetes in the note", claim: "Type 2 diabetes, diet controlled.", anchor: "Glycated haemoglobin",
+      result: "HbA1c 38 and fasting glucose 5.3, both normal",
+      reason: "Your note records type 2 diabetes. On page 4 his HbA1c is 38 and fasting glucose 5.3, both in the normal range, and his HbA1c has stayed between 36 and 38 for three years. Nothing in the report supports diabetes, and the label changes how his heart risk is calculated.",
+      suggestion: "No evidence of diabetes on this or earlier results. Remove type 2 diabetes from the note and problem list.",
     },
   ],
   blood: [

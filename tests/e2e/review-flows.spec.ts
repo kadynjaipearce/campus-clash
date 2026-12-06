@@ -6,7 +6,7 @@ const reports = [
   { id: "skin", file: "skin-biopsy.pdf", items: 3 },
   { id: "sti", file: "sti-screen.pdf", items: 6 },
   { id: "blood", file: "blood-panel.pdf", items: 4 },
-  { id: "annual", file: "annual-health-check.pdf", items: 4 },
+  { id: "annual", file: "annual-health-check.pdf", items: 6 },
 ];
 
 async function decideAllWithSuggestions(page: Page, count: number) {
