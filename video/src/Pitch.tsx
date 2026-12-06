@@ -461,7 +461,7 @@ function Decide({ len }: { len: number }) {
               const done = f >= x.decided;
               const call = x.bad ? pop(f, i === 0 ? 10 : 65, 12) : 1;
               return (
-                <div key={x.name} style={{ height: 116, display: "flex", alignItems: "center", gap: 18, padding: "0 20px", borderRadius: 14, borderLeft: `5px solid ${tone(x)}`, background: on ? `color-mix(in oklab, ${tone(x)} 8%, white)` : soft, boxShadow: on ? `0 0 0 2px ${tone(x)}` : undefined, opacity: p, transform: `translateX(${(1 - p) * -30}px)` }}>
+                <div key={x.name} style={{ height: 116, display: "flex", alignItems: "center", gap: 18, padding: "0 20px", borderRadius: 14, background: on ? `color-mix(in oklab, ${tone(x)} 8%, white)` : soft, boxShadow: on ? `0 0 0 2px ${tone(x)}` : undefined, opacity: p, transform: `translateX(${(1 - p) * -30}px)` }}>
                   <span style={{ width: 40, height: 40, borderRadius: 99, display: "grid", placeItems: "center", flexShrink: 0, background: done ? tone(x) : "white", boxShadow: `0 0 0 2px ${tone(x)}`, fontSize: 18, fontWeight: 700, transform: `scale(${done ? interpolate(pop(f, x.decided, 12), [0, 1], [0.6, 1]) : 1})` }}>
                     {done ? <Icon d={icon.check} size={22} color="white" stroke={3.2} /> : i + 1}
                   </span>
