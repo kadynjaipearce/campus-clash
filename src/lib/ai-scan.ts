@@ -64,3 +64,8 @@ export function checkScan(out: ScanOutput, rows: readonly LabRow[], note: string
   }
   return { findings: findings.toSorted((a, b) => a.row.page - b.row.page || rank[a.kind] - rank[b.kind]), dropped };
 }
+
+// Lab flags the model left out. An upload adds them back, so a flagged result is never lost.
+export function flagsMissing(findings: readonly CheckedFinding[], rows: readonly LabRow[]): LabRow[] {
+  return rows.filter((r) => r.flag && !dated.test(r.label) && !findings.some((f) => f.kind === "flag" && f.label === r.label));
+}

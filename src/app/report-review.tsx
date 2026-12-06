@@ -28,10 +28,12 @@ function stateOf(f: Item): MarkState { return f.kind === "note" ? "note" : f.fla
 const status = (f: Item, d?: Decision) => d === "acknowledged" ? (f.kind === "note" ? "Note stands" : "Acknowledged") : d === "follow-up" ? "Noted as incorrectly flagged" : d === "corrected" ? "Note corrected" : f.kind === "note" ? "Needs checking" : f.flag ? "Needs decision" : "Needs acknowledgement";
 const Kbd = ({ children }: { children: string }) => <kbd className="rounded border border-current/30 px-1.5 font-mono text-xs opacity-70">{children}</kbd>;
 
-const marksByReport = new Map(reports.map((report) => [report.id, itemsOf(report).map((f, i): Mark => ({
+// Built on first use, so a report uploaded in this tab gets its marks too. Cached so the PDF view gets the same array each render.
+const marksByReport = new Map<string, Mark[]>();
+const marksOf = (report: Report) => marksByReport.get(report.id) ?? marksByReport.set(report.id, itemsOf(report).map((f, i): Mark => ({
   id: f.id, anchor: f.anchor, lines: f.lines ?? 1, n: i + 1, state: stateOf(f),
   text: f.kind === "note" ? `Note conflict, ${f.name}: ${f.result}.` : f.flag ? `${f.name}: ${f.result}. Lab flag: ${f.flag}.` : `${f.name}: ${f.result}. No lab flag.`,
-}))]));
+}))).get(report.id)!;
 
 // navClosed starts with the reports list collapsed, so a presenter arriving from /demo sees only the report.
 export function ReportReview({ initialReport, navClosed = false }: { initialReport?: string; navClosed?: boolean }) {
@@ -277,7 +279,7 @@ export function ReportReview({ initialReport, navClosed = false }: { initialRepo
           </div>
         ) : null}
         <div className="min-h-0 flex-1">
-          <PdfPages key={report.file} file={report.file} zoom={zoom} marks={marksByReport.get(report.id) ?? []} activeId={activeId} decided={decided} notes={noteTexts} lineNotes={reportNotes} selection={selection} focusNote={focusNote} focusTick={focusTick} onSelect={select} onSelectLines={setSelection} onPage={onPage} />
+          <PdfPages key={report.file} file={report.file} zoom={zoom} marks={marksOf(report)} activeId={activeId} decided={decided} notes={noteTexts} lineNotes={reportNotes} selection={selection} focusNote={focusNote} focusTick={focusTick} onSelect={select} onSelectLines={setSelection} onPage={onPage} />
         </div>
       </div>
 
