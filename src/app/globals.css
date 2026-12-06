@@ -132,6 +132,20 @@
     position-area: block-end center;
     margin-top: 4px;
   }
+  /* The /demo page's reading sweep down one report page. */
+  .scan-sweep {
+    animation: scan-sweep linear forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scan-sweep {
+      animation: none;
+    }
+  }
+}
+
+@keyframes scan-sweep {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
 }
 
 @layer base {
